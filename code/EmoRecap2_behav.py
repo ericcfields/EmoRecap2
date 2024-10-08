@@ -3,7 +3,7 @@
 Process behvavioral data for EmoRecap2
 
 Author: Eric Fields
-Version Date: 7 October 2024
+Version Date: 8 October 2024
 
 Copyright (c) 2024, Eric Fields
 All rights reserved.
@@ -94,11 +94,22 @@ behav_data = pd.read_csv(behav_file)
 behav_data.columns = [x.replace('.', '_') for x in behav_data.columns]
 
 
+#%% FIX PROBLEMS
+
+if sub_id == 'VM_EmoRecap2':
+    
+    #Convert 5 point valence scale to 7 point
+    behav_data['valence_rating_response'] = behav_data['valence_rating_response'] * (3/2)
+    
+    #Convert vividness from 1-4 to 0-4
+    behav_data['vividness_rating_response'] += -1
+
+
 #%% CALCULATE MEMORY STATS
 
 #Create binary old/new response from rating
-behav_data.loc[behav_data['vividness_rating_response'].isin([2.0, 3.0, 4.0]), 'old_new'] = 'old'
-behav_data.loc[behav_data['vividness_rating_response'] == 1.0, 'old_new'] = 'new'
+behav_data.loc[behav_data['vividness_rating_response'].isin([1.0, 2.0, 3.0]), 'old_new'] = 'old'
+behav_data.loc[behav_data['vividness_rating_response'] == 0.0, 'old_new'] = 'new'
 
 mem_data = pd.DataFrame()
 
@@ -119,9 +130,9 @@ for val in ['NEU', 'POS', 'NEG']:
     assert (FA + CR) == 32
     
     #Calculate vividness rating by valence and memory condition
-    mem_data.loc[val, 'new_vivid_rating'] = subset.loc[subset['mem_cond'] == 'new', 'vividness_rating_response'].mean() - 1
-    mem_data.loc[val, 'old_vivid_rating'] = subset.loc[subset['mem_cond'] == 'old', 'vividness_rating_response'].mean() - 1
-    mem_data.loc[val, 'hit_vivid_rating'] = subset.loc[(subset['mem_cond'] == 'old') & (subset['old_new'] == 'old'), 'vividness_rating_response'].mean() - 1
+    mem_data.loc[val, 'new_vivid_rating'] = subset.loc[subset['mem_cond'] == 'new', 'vividness_rating_response'].mean()
+    mem_data.loc[val, 'old_vivid_rating'] = subset.loc[subset['mem_cond'] == 'old', 'vividness_rating_response'].mean()
+    mem_data.loc[val, 'hit_vivid_rating'] = subset.loc[(subset['mem_cond'] == 'old') & (subset['old_new'] == 'old'), 'vividness_rating_response'].mean()
     
     #Calculate hit and false alarm rate
     mem_data.loc[val, 'hit_rate'] = hits / (hits + misses)

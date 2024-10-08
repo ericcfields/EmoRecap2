@@ -154,6 +154,7 @@ for i = 1:length(sub_ids)
     
     end
     
+    
     %% Remove Channels
     
     if ~isempty(remove_chans)

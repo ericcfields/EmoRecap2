@@ -1,7 +1,7 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 7 October 2024
+%VERSION DATE: 8 October 2024
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -225,13 +225,6 @@ for i = 1:length(sub_ids)
     
     %Create event list
     EEG  = pop_creabasiceventlist(EEG, 'AlphanumericCleaning', 'on', 'BoundaryNumeric', {-99}, 'BoundaryString', {'boundary'});
-    [ALLEEG, EEG] = eeg_store(ALLEEG, EEG, CURRENTSET);
-    %Add memory flags to EEG.EVENTLIST
-    try
-        EEG = EmCon_add_mem_flags(EEG, main_dir);
-    catch
-        warning('There was a problem adding the memory flags.');
-    end
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_elist'], 'gui', 'off');
     EEG = pop_exporteegeventlist( EEG , 'Filename', fullfile(main_dir, 'belist', [sub_id '_eventlist.txt']));
     

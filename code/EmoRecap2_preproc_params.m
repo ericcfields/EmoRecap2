@@ -46,7 +46,7 @@ low_pass  = false;
 
 %Epoch information
 epoch_time    = [-250, 1850];
-baseline_time = [-200, -1];
+baseline_time = [-200 -1];
 
 %Bin descriptor file
 bin_desc_file = fullfile(main_dir, 'code', 'EmoRecap2_bin_desc.txt');

@@ -2,7 +2,7 @@
 %weights
 %
 %Author: Eric Fields
-%Version Date: 7 October 2024
+%Version Date: 8 October 2024
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -23,6 +23,7 @@ addpath(fullfile(main_dir, 'code'));
 
 %Find subjects with pre-ICA rejection but no ICA weights
 sub_ids = get_subset('bad_epochs', 'ICA', main_dir);
+
 
 %% Run ICA
 

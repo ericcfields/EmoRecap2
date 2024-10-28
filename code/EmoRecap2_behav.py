@@ -60,10 +60,10 @@ def SDT(hits, misses, fas, crs):
         
     #Calculate parametric measures: d', beta, c and Az
     out = {}
-    out['dprime']    = sps.norm.ppf(hit_rate) - sps.norm.ppf(fa_rate) #d'
-    out['Az']   = sps.norm.cdf(out['dprime'] / np.sqrt(2)) #AUC estimated from d'
-    out['beta'] = np.exp((sps.norm.ppf(fa_rate)**2 - sps.norm.ppf(hit_rate)**2) / 2) #β
-    out['c']    = -(sps.norm.ppf(hit_rate) + sps.norm.ppf(fa_rate)) / 2 #criterion
+    out['dprime'] = sps.norm.ppf(hit_rate) - sps.norm.ppf(fa_rate) #d'
+    out['Az']     = sps.norm.cdf(out['dprime'] / np.sqrt(2)) #AUC estimated from d'
+    out['beta']   = np.exp((sps.norm.ppf(fa_rate)**2 - sps.norm.ppf(hit_rate)**2) / 2) #β
+    out['c']      = -(sps.norm.ppf(hit_rate) + sps.norm.ppf(fa_rate)) / 2 #criterion
     
     #Calculate non-parametric measures
     out['A'] = (0.5 + np.sign(hit_rate - fa_rate) *

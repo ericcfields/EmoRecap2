@@ -23,7 +23,7 @@ EEGchans = 1:(num_chans-2);
 art_chan_low_pass = 15;
 
 %Independent components to remove from data (if nonre, ICrej = false)
-ICrej = [1, 3, 6, 9, 13];
+ICrej = [1, 4, 6, 8];
 blink_corr = true; %true if one or more rejected ICs represent blinks
 
 %Electrodes to interpolate

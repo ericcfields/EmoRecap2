@@ -3,7 +3,7 @@
 Process behvavioral data for EmoRecap2
 
 Author: Eric Fields
-Version Date: 1 November 2024
+Version Date: 6 February 2025
 
 Copyright (c) 2024, Eric Fields
 All rights reserved.
@@ -79,73 +79,154 @@ def SDT(hits, misses, fas, crs):
     return out
 
 
+def get_sub_st_data(sub_id):
+    
+    #Find psychopy file
+    behav_file = [file for file in os.listdir(join(main_dir, 'psychopy')) if file.startswith(sub_id) and file.endswith('.csv')]
+    assert len(behav_file) == 1
+    behav_file = join(main_dir, 'psychopy', behav_file[0])
+    
+    #Import psychopy data
+    behav_data = pd.read_csv(behav_file)
+    #Replace periods
+    behav_data.columns = [x.replace('.', '_') for x in behav_data.columns]
+    
+    #Get relevant data from retrieval trials
+    assert behav_data['vividness_rating_response'].notna().sum() == 288
+    st_data = behav_data.loc[behav_data['vividness_rating_response'].notna(),
+                             ['valence', 'mem_cond', 'list', 'unique_id', 
+                              'pair', 'block', 'full_image', 'LD_image', 'valence_rating_response', 
+                              'valence_rating_rt', 'vividness_rating_response', 'vividness_rating_rt', 
+                              'luminance_LD', 'luminance_full', 'edge_density_LD', 
+                              'edge_density_full', 'feature_congestion_LD', 'feature_congestion_full', 
+                              'subband_entropy_LD', 'subband_entropy_full', 'Valence_Avg', 
+                              'Arousal_Avg', 'Relevance_Avg', 'Recreate_Avg', 'content']]
+    #Rename some columns for clarity
+    st_data.rename({'Valence_Avg': 'valence_rating',
+                    'Arousal_Avg': 'arousal_rating',
+                    'Relevance_Avg': 'relevance_rating',
+                    'Recreate_Avg': 'recreate_rating'},
+                   axis=1, inplace=True)
+    
+    #Add some columns
+    st_data.insert(0, 'sub_id', sub_id)
+    st_data.insert(1, 'item', st_data['valence'] + st_data['unique_id'].apply(lambda x: '%02d' % x))
+    st_data.insert(st_data.columns.get_loc('vividness_rating_response')+1, 'old_new', np.nan)
+    st_data.loc[st_data['vividness_rating_response'].isin([1.0, 2.0, 3.0]), 'old_new'] = 1
+    st_data.loc[st_data['vividness_rating_response'] == 0.0, 'old_new'] = 0
+    st_data.insert(st_data.columns.get_loc('block'), 'ret_order', range(1, len(st_data)+1))
+    st_data.insert(st_data.columns.get_loc('ret_order'), 'enc_order', np.nan)
+    
+    #Add encoding data
+    assert behav_data['valence_rating_response'].notna().sum() == 192
+    enc_data = behav_data[behav_data['valence_rating_response'].notna()]
+    enc_order = 0
+    for row in enc_data.index:
+        st_idx = st_data['full_image'] == enc_data.loc[row, 'full_image']
+        assert st_idx.sum() == 1
+        enc_order += 1
+        st_data.loc[st_idx, 'enc_order'] = enc_order
+        st_data.loc[st_idx, 'valence_rating_response'] = enc_data.loc[row, 'valence_rating_response']
+        st_data.loc[st_idx, 'valence_rating_rt'] = enc_data.loc[row, 'valence_rating_rt']
+    assert st_data.loc[st_data['mem_cond']=='old', 'enc_order'].notna().all()
+    assert st_data.loc[st_data['mem_cond']=='new', 'enc_order'].isna().all()
+    
+    #Sort and re-index
+    st_data.sort_values(['block', 'enc_order', 'ret_order'], inplace=True)
+    st_data.reset_index(drop=True, inplace=True)
+    
+    return st_data
+
+
 #%% SET-UP
 
 main_dir = r'C:\Users\fieldsec\OneDrive - Westminster College\Documents\ECF\Research\EmoRecap2\DATA'
 
-sub_id = input('Sub ID: ')
-
-#Find psychopy file
-behav_file = [file for file in os.listdir(join(main_dir, 'psychopy')) if file.startswith(sub_id) and file.endswith('.csv')]
-assert len(behav_file) == 1
-behav_file = join(main_dir, 'psychopy', behav_file[0])
-
-#Import psychopy data
-behav_data = pd.read_csv(behav_file)
-#Replace periods
-behav_data.columns = [x.replace('.', '_') for x in behav_data.columns]
+sub_ids = [file[:12] for file in os.listdir(join(main_dir, 'psychopy')) if file[:1].isdigit() and file.endswith('.csv')]
 
 
-#%% FIX PROBLEMS
+#%% GET SINGLE TRIAL DATA FOR ALL SUBJECTS
 
-if sub_id == 'VM_EmoRecap2':
+all_st = pd.DataFrame()
+
+for sub_id in sub_ids:
     
-    #Convert 5 point valence scale to 7 point
-    behav_data['valence_rating_response'] = behav_data['valence_rating_response'] * (3/2)
+    #Get data for this subject
+    st_data = get_sub_st_data(sub_id)
     
-    #Convert vividness from 1-4 to 0-4
-    behav_data['vividness_rating_response'] += -1
+    #Fix problems
+    if sub_id == 'VM_EmoRecap2':
+        #Convert 5 point valence scale to 7 point
+        st_data['valence_rating_response'] = st_data['valence_rating_response'] * (3/2)
+        #Convert vividness from 1-4 to 0-4
+        st_data['vividness_rating_response'] += -1
+        #Recalculate old-new
+        st_data.loc[st_data['vividness_rating_response'].isin([1.0, 2.0, 3.0]), 'old_new'] = 1
+        st_data.loc[st_data['vividness_rating_response'] == 0.0, 'old_new'] = 0
+
+    #Concatenate with previous subjects
+    all_st = pd.concat((all_st, st_data))
+
+#Update index
+all_st.reset_index(drop=True, inplace=True)
+
+#Output single trial data
+all_st.to_csv(join(main_dir, 'stats', 'EmoRecap2_behav_single_trial.csv'), index=False)
 
 
-#%% CALCULATE MEMORY STATS
+#%% CREATE SUBJECT AVERAGED DATA
 
-#Create binary old/new response from rating
-behav_data.loc[behav_data['vividness_rating_response'].isin([1.0, 2.0, 3.0]), 'old_new'] = 'old'
-behav_data.loc[behav_data['vividness_rating_response'] == 0.0, 'old_new'] = 'new'
+mux = pd.MultiIndex.from_arrays([np.sort(sub_ids*3), ['NEU', 'POS', 'NEG']*len(sub_ids)], names=['sub_id', 'valence'])
 
-mem_data = pd.DataFrame()
+sub_data = pd.DataFrame(index=mux)
 
-for val in ['NEU', 'POS', 'NEG']:
+for sub_id in sub_ids:
     
-    #Get retrieval trials in valence condition
-    subset_idx = ((behav_data['valence'] == val) &
-                  (behav_data['vividness_rating_response'].notna()))
-    assert subset_idx.sum() == 96
-    subset = behav_data[subset_idx]
-    
-    #Calculate hits, misses, false alarms, and correct rejections
-    hits = sum((subset['mem_cond'] == 'old') & (subset['old_new'] == 'old'))
-    misses = sum((subset['mem_cond'] == 'old') & (subset['old_new'] == 'new'))
-    assert (hits + misses) == 64
-    FA = sum((subset['mem_cond'] == 'new') & (subset['old_new'] == 'old'))
-    CR = sum((subset['mem_cond'] == 'new') & (subset['old_new'] == 'new'))
-    assert (FA + CR) == 32
-    
-    #Calculate vividness rating by valence and memory condition
-    mem_data.loc[val, 'new_vivid_rating'] = subset.loc[subset['mem_cond'] == 'new', 'vividness_rating_response'].mean()
-    mem_data.loc[val, 'old_vivid_rating'] = subset.loc[subset['mem_cond'] == 'old', 'vividness_rating_response'].mean()
-    mem_data.loc[val, 'hit_vivid_rating'] = subset.loc[(subset['mem_cond'] == 'old') & (subset['old_new'] == 'old'), 'vividness_rating_response'].mean()
-    
-    #Calculate hit and false alarm rate
-    mem_data.loc[val, 'hit_rate'] = hits / (hits + misses)
-    mem_data.loc[val, 'FA_rate'] = FA / (FA + CR)
-    
-    #Calculate signal detection measures
-    sd_results = SDT(hits, misses, FA, CR)
-    mem_data.loc[val, 'dprime'] = sd_results['dprime']
-    mem_data.loc[val, 'Az'] = sd_results['Az']
-    mem_data.loc[val, 'beta'] = sd_results['beta']
-    mem_data.loc[val, 'c'] = sd_results['c']
-    mem_data.loc[val, 'A'] = sd_results['A']
-    mem_data.loc[val, 'B'] = sd_results['B']
+    for val in ['NEU', 'POS', 'NEG']:
+        
+        idx = (sub_id, val)
+        
+        subset_idx = ((all_st['sub_id'] == sub_id) & (all_st['valence'] == val))
+        assert subset_idx.sum() == 96
+        subset = all_st[subset_idx]
+        
+        #Encoding valence ratings
+        sub_data.loc[idx, 'valence_resp'] = subset['valence_rating_response'].mean()
+        
+        #Retrieval vividnes ratings
+        sub_data.loc[idx, 'new_vivid_rating'] = subset.loc[subset['mem_cond'] == 'new', 'vividness_rating_response'].mean()
+        sub_data.loc[idx,'old_vivid_rating'] = subset.loc[subset['mem_cond'] == 'old', 'vividness_rating_response'].mean()
+        sub_data.loc[idx, 'hit_vivid_rating'] = subset.loc[(subset['mem_cond'] == 'old') & (subset['old_new'] == 1), 'vividness_rating_response'].mean()
+        
+        #Calculate hits, misses, false alarms, and correct rejections
+        hits = sum((subset['mem_cond'] == 'old') & (subset['old_new'] == 1))
+        misses = sum((subset['mem_cond'] == 'old') & (subset['old_new'] == 0))
+        assert (hits + misses) == 64
+        FA = sum((subset['mem_cond'] == 'new') & (subset['old_new'] == 1))
+        CR = sum((subset['mem_cond'] == 'new') & (subset['old_new'] == 0))
+        assert (FA + CR) == 32
+        
+        #Calculate hit and false alarm rate
+        sub_data.loc[idx, 'hit_rate'] = hits / (hits + misses)
+        sub_data.loc[idx, 'FA_rate'] = FA / (FA + CR)
+        
+        #Calculate signal detection measures
+        sd_results = SDT(hits, misses, FA, CR)
+        sub_data.loc[idx, 'dprime'] = sd_results['dprime']
+        sub_data.loc[idx, 'Az'] = sd_results['Az']
+        sub_data.loc[idx, 'beta'] = sd_results['beta']
+        sub_data.loc[idx, 'c'] = sd_results['c']
+        sub_data.loc[idx, 'A'] = sd_results['A']
+        sub_data.loc[idx, 'B'] = sd_results['B']
+        
+#Output long format data
+sub_data.to_csv(join(main_dir, 'stats', 'EmoRecap2_behav_subavg_long.csv'))
 
+#Convert to wide format
+sub_data_wide = sub_data.reset_index()
+sub_data_wide = sub_data_wide.pivot(index='sub_id', columns='valence')
+#Collapse column multi-index
+sub_data_wide.columns = ['_'.join(col) for col in sub_data_wide.columns]
+
+#Output wide format data
+sub_data_wide.to_csv(join(main_dir, 'stats', 'EmoRecap2_behav_subavg_wide.csv'))

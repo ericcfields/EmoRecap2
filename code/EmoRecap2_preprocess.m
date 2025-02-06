@@ -1,7 +1,7 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 8 October 2024
+%VERSION DATE: 6 February 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -150,7 +150,34 @@ for i = 1:length(sub_ids)
         ec_counts = get_event_code_counts(EEG, fullfile(main_dir, 'belist', [sub_id '_ec_counts.csv']));
         
         %Check triggers for errors
-        %TO DO
+        if ~(all(ec_counts(1:96, 2) > 2) && all(ec_counts(1:96, 2) < 7))
+            warning('Event code counts are not correct for some fixation codes (1-96).');
+        end
+        if sum(ec_counts(1:96, 2)) ~= 480
+            warning('There should be 480 fixation event codes (1-96), but there aren''t.');
+        end
+        if ~all(ec_counts(131:133, 2) == 64)
+            warning('Event code counts for encoding line drawings are not correct.');
+        end
+        if ~all(ec_counts(141:143, 2) == 64)
+            warning('Event code counts for encoding full images are not correct.');
+        end
+        if ~all(ec_counts(151:153, 2) == 64)
+            warning('Event code counts for encoding valence ratings are not correct.');
+        end
+        if sum(ec_counts(201:207, 2)) ~= 192
+            warning('Event code counts for encoding valence ratings responses are not correct.');
+        end
+        if ~all(ec_counts(161:163, 2) == 64) || ~all(ec_counts(164:166, 2) == 32)
+            warning('Event code counts for retrieval line drawings are not correct.');
+        end
+        if ~all(ec_counts(191:193, 2) == 64) || ~all(ec_counts(194:196, 2) == 32)
+            warning('Event code counts for retrieval vividness ratings are not correct.');
+        end
+        if sum(ec_counts(230:234, 2)) ~= 288
+            warning('Event code counts for retrieval vividness responses are not correct.');
+        end
+        
     
     end
     
@@ -238,7 +265,9 @@ for i = 1:length(sub_ids)
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_be'], 'gui', 'off');
     
     %Check bin counts
-    %TO DO
+    if ~ all(EEG.EVENTLIST.trialsperbin(1:9) == 64)
+        warning('Bins 1 through 9 should have 64 trials each, but they don''t.');
+    end
     
     %Add ICA weights if they exist
     if exist(fullfile(main_dir, 'ICA', [sub_id '_ICAw.txt']), 'file')

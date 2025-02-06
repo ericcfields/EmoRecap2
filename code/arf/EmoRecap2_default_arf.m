@@ -1,7 +1,7 @@
 %Artifact rejection script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 7 October 2024
+%VERSION DATE: 6 February 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -139,6 +139,22 @@ EEG = pop_basicfilter(EEG, blink_chan, 'Cutoff',  art_chan_low_pass, 'Design', '
 %Check that data is epoch mean baselined
 assert(abs(mean(EEG.data(:))) < 0.1);
 
+%Add ICLabel classifications
+EEG = pop_iclabel(EEG, 'default');
+[ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+%Create and output table with IC label classifications
+iclabel_table = array2table(EEG.etc.ic_classification.ICLabel.classifications, 'VariableNames', EEG.etc.ic_classification.ICLabel.classes);
+iclabel_table = addvars(iclabel_table, (1:size(EEG.etc.ic_classification.ICLabel.classifications, 1))', 'Before', 'Brain');
+iclabel_table = renamevars(iclabel_table, 'Var1', 'IC');
+iclabel_table = addvars(iclabel_table, zeros(size(EEG.etc.ic_classification.ICLabel.classifications, 1), 1), 'Before', 'Brain');
+iclabel_table = renamevars(iclabel_table, 'Var2', 'remove');
+iclabel_table{ICrej, 'remove'} = 1;
+writetable(iclabel_table, fullfile(main_dir, 'ICA', [sub_id '_ICLabel_classifications.csv']));
+%Check if ICLabel thinks any rejected ICs might be brain activity
+if (max(EEG.etc.ic_classification.ICLabel.classifications(ICrej, 1)) > 0.05) && ~batch_proc
+    warndlg('ICLabel thinks some of the ICs you are removing from the data have a greater than 5% probability of reflecting brain activity.');
+end
+
 %Remove ICs
 if ~isempty(ICrej)
     EEG = pop_subcomp(EEG, ICrej, double(~batch_proc));
@@ -229,6 +245,8 @@ end
 
 %Rejection report
 [~, ~, ~, rej_by_bin] = pop_summary_AR_eeg_detection(EEG, 'none');
+fprintf('%.1f%% of all line drawing and image trials rejected.\n', 100*(sum(rej_by_bin(1:9)) / sum(EEG.EVENTLIST.trialsperbin(1:9))));
+fprintf('Smallest line drawing or image bin: %d\n\n', min(EEG.EVENTLIST.trialsperbin(1:9) - rej_by_bin(1:9)));
 chan_rej_array = chan_rej_report(EEG);
 
 %Plot threshold table window

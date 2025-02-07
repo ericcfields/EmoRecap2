@@ -2,7 +2,7 @@
 %weights
 %
 %Author: Eric Fields
-%Version Date: 8 October 2024
+%Version Date: 7 February 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -87,6 +87,19 @@ for i = 1:length(sub_ids)
     %Import ICA weights
     EEG = pop_editset(EEG, 'icachansind', 'ALLEEG(end-1).icachansind', 'icaweights', 'ALLEEG(end-1).icaweights', 'icasphere', 'ALLEEG(end-1).icasphere');
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+
+    %Add ICLabel classifications
+    EEG = pop_iclabel(EEG, 'default');
+    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+
+    %Create an output table with IC label classifications
+    iclabel_table = array2table(EEG.etc.ic_classification.ICLabel.classifications, 'VariableNames', EEG.etc.ic_classification.ICLabel.classes);
+    iclabel_table = addvars(iclabel_table, (1:size(EEG.etc.ic_classification.ICLabel.classifications, 1))', 'Before', 'Brain');
+    iclabel_table = renamevars(iclabel_table, 'Var1', 'IC');
+    iclabel_table = addvars(iclabel_table, zeros(size(EEG.etc.ic_classification.ICLabel.classifications, 1), 1), 'Before', 'Brain');
+    iclabel_table = renamevars(iclabel_table, 'Var2', 'remove');
+    iclabel_table{ICrej, 'remove'} = 1;
+    writetable(iclabel_table, fullfile(main_dir, 'ICA', [sub_id '_ICLabel_classifications.csv']));
 
     %Save pre-artifact rejection EEGset
     EEG = eeg_checkset(EEG);

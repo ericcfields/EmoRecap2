@@ -1,7 +1,7 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 6 February 2025
+%VERSION DATE: 7 February 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -277,6 +277,9 @@ for i = 1:length(sub_ids)
         EEG = pop_editset(EEG, 'icachansind', mat2str(ica_inc_chaninds), ... 
                           'icaweights', fullfile(main_dir, 'ICA', [sub_id '_ICAw.txt']), ... 
                           'icasphere', sprintf('eye(%d)', length(ica_inc_chaninds)));
+        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+        %Add ICLabel classifications
+        EEG = pop_iclabel(EEG, 'default');
         [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
     end
     

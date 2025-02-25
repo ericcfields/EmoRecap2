@@ -2,7 +2,7 @@
 %weights
 %
 %Author: Eric Fields
-%Version Date: 7 February 2025
+%Version Date: 24 February 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -96,9 +96,8 @@ for i = 1:length(sub_ids)
     iclabel_table = array2table(EEG.etc.ic_classification.ICLabel.classifications, 'VariableNames', EEG.etc.ic_classification.ICLabel.classes);
     iclabel_table = addvars(iclabel_table, (1:size(EEG.etc.ic_classification.ICLabel.classifications, 1))', 'Before', 'Brain');
     iclabel_table = renamevars(iclabel_table, 'Var1', 'IC');
-    iclabel_table = addvars(iclabel_table, zeros(size(EEG.etc.ic_classification.ICLabel.classifications, 1), 1), 'Before', 'Brain');
+    iclabel_table = addvars(iclabel_table, NaN(size(EEG.etc.ic_classification.ICLabel.classifications, 1), 1), 'Before', 'Brain');
     iclabel_table = renamevars(iclabel_table, 'Var2', 'remove');
-    iclabel_table{ICrej, 'remove'} = 1;
     writetable(iclabel_table, fullfile(main_dir, 'ICA', [sub_id '_ICLabel_classifications.csv']));
 
     %Save pre-artifact rejection EEGset

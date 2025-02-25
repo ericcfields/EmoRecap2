@@ -177,7 +177,6 @@ all_st.to_csv(join(main_dir, 'stats', 'EmoRecap2_behav_single_trial.csv'), index
 #%% CREATE SUBJECT AVERAGED DATA
 
 mux = pd.MultiIndex.from_arrays([np.sort(sub_ids*3), ['NEU', 'POS', 'NEG']*len(sub_ids)], names=['sub_id', 'valence'])
-
 sub_data = pd.DataFrame(index=mux)
 
 for sub_id in sub_ids:

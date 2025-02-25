@@ -1,7 +1,7 @@
 %Artifact rejection script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 7 February 2025
+%VERSION DATE: 24 February 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -138,6 +138,15 @@ EEG = pop_basicfilter(EEG, blink_chan, 'Cutoff',  art_chan_low_pass, 'Design', '
 
 %Check that data is epoch mean baselined
 assert(abs(mean(EEG.data(:))) < 0.1);
+
+%Create and output table with IC label classifications
+iclabel_table = array2table(EEG.etc.ic_classification.ICLabel.classifications, 'VariableNames', EEG.etc.ic_classification.ICLabel.classes);
+iclabel_table = addvars(iclabel_table, (1:size(EEG.etc.ic_classification.ICLabel.classifications, 1))', 'Before', 'Brain');
+iclabel_table = renamevars(iclabel_table, 'Var1', 'IC');
+iclabel_table = addvars(iclabel_table, zeros(size(EEG.etc.ic_classification.ICLabel.classifications, 1), 1), 'Before', 'Brain');
+iclabel_table = renamevars(iclabel_table, 'Var2', 'remove');
+iclabel_table{ICrej, 'remove'} = 1;
+writetable(iclabel_table, fullfile(main_dir, 'ICA', [sub_id '_ICLabel_classifications.csv']));
 
 %Check if ICLabel thinks any rejected ICs might be brain activity
 if (max(EEG.etc.ic_classification.ICLabel.classifications(ICrej, 1)) > 0.05) && ~batch_proc

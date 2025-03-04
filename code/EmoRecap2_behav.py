@@ -3,7 +3,7 @@
 Process behvavioral data for EmoRecap2
 
 Author: Eric Fields
-Version Date: 6 February 2025
+Version Date: 4 March 2025
 
 Copyright (c) 2024, Eric Fields
 All rights reserved.
@@ -92,7 +92,8 @@ def get_sub_st_data(sub_id):
     behav_data.columns = [x.replace('.', '_') for x in behav_data.columns]
     
     #Get relevant data from retrieval trials
-    assert behav_data['vividness_rating_response'].notna().sum() == 288
+    if behav_data['vividness_rating_response'].notna().sum() != 288:
+        print('WARNING: # retrieval trials not 288 for %s' % sub_id)
     st_data = behav_data.loc[behav_data['vividness_rating_response'].notna(),
                              ['valence', 'mem_cond', 'list', 'unique_id', 
                               'pair', 'block', 'full_image', 'LD_image', 'valence_rating_response', 
@@ -118,7 +119,10 @@ def get_sub_st_data(sub_id):
     st_data.insert(st_data.columns.get_loc('ret_order'), 'enc_order', np.nan)
     
     #Add encoding data
-    assert behav_data['valence_rating_response'].notna().sum() == 192
+    if sub_id != '12_EmoRecap2':
+        assert behav_data['valence_rating_response'].notna().sum() == 192
+    if behav_data['valence_rating_response'].notna().sum() != 192:
+        print('WARNING: # retrieval trials not 192 for %s' % sub_id)
     enc_data = behav_data[behav_data['valence_rating_response'].notna()]
     enc_order = 0
     for row in enc_data.index:
@@ -186,7 +190,10 @@ for sub_id in sub_ids:
         idx = (sub_id, val)
         
         subset_idx = ((all_st['sub_id'] == sub_id) & (all_st['valence'] == val))
-        assert subset_idx.sum() == 96
+        if sub_id != '12_EmoRecap2':
+            assert subset_idx.sum() == 96
+        if subset_idx.sum() != 96:
+            print('WARNING: Wrong trial numbers for %s' % sub_id)
         subset = all_st[subset_idx]
         
         #Encoding valence ratings
@@ -200,10 +207,12 @@ for sub_id in sub_ids:
         #Calculate hits, misses, false alarms, and correct rejections
         hits = sum((subset['mem_cond'] == 'old') & (subset['old_new'] == 1))
         misses = sum((subset['mem_cond'] == 'old') & (subset['old_new'] == 0))
-        assert (hits + misses) == 64
+        if (hits + misses) != 64:
+            print('WARNING: Wrong trial numbers for %s' % sub_id)
         FA = sum((subset['mem_cond'] == 'new') & (subset['old_new'] == 1))
         CR = sum((subset['mem_cond'] == 'new') & (subset['old_new'] == 0))
-        assert (FA + CR) == 32
+        if (FA + CR) != 32:
+            print('WARNING: Wrong trial numbers for %s' % sub_id)
         
         #Calculate hit and false alarm rate
         sub_data.loc[idx, 'hit_rate'] = hits / (hits + misses)

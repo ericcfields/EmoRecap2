@@ -150,6 +150,7 @@ for i = 1:length(sub_ids)
         ec_counts = get_event_code_counts(EEG, fullfile(main_dir, 'belist', [sub_id '_ec_counts.csv']));
         
         %Check triggers for errors
+        warning('on');
         if ~(all(ec_counts(1:96, 2) > 2) && all(ec_counts(1:96, 2) < 7))
             warning('Event code counts are not correct for some fixation codes (1-96).');
         end
@@ -265,7 +266,8 @@ for i = 1:length(sub_ids)
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_be'], 'gui', 'off');
     
     %Check bin counts
-    if ~ all(EEG.EVENTLIST.trialsperbin(1:9) == 64)
+    warning('on');
+    if ~all(EEG.EVENTLIST.trialsperbin(1:9) == 64)
         warning('Bins 1 through 9 should have 64 trials each, but they don''t.');
     end
     

@@ -23,11 +23,11 @@ EEGchans = 1:(num_chans-2);
 art_chan_low_pass = 15;
 
 %Independent components to remove from data (if nonre, ICrej = false)
-ICrej = [1, 2, 3];
-blink_corr = false; %true if one or more rejected ICs represent blinks
+ICrej = [1, 2, 3, 8];
+blink_corr = true; %true if one or more rejected ICs represent blinks
 
 %Electrodes to interpolate
-interpolate_electrodes = {'CP4'};
+interpolate_electrodes = {'CP4', 'FP1'};
 
 %Time window in which to detect artifacts for each epoch
 rej_window = [-200, 1800]; %must be smaller than or equal to epoch specified in preprocessing file.

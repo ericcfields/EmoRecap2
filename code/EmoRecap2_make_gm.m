@@ -20,7 +20,7 @@ lp_filt = 30;
 %Delete current GM files and lists
 cd(fullfile(main_dir, 'ERPsets', 'GM'))
 delete *.erp
-delete EmpRecap2_GM_list.txt
+delete EmoRecap2_GM_list.txt
 % delete *.txt
 cd(main_dir);
 
@@ -40,6 +40,7 @@ for i = 1:length(usable_subs)
     fprintf(f_gm, '%s\\ERPsets\\%s.erp\n', main_dir, sub_id);
 end
 fclose(f_gm);
+
 
 %% MAKE GM ERPSETS
 
@@ -86,6 +87,8 @@ ERP = pop_savemyerp(ERP, ...
                     'filename', sprintf('EmoRecap2_GM%s_%dsubs.erp', subset{i}, length(ERP.workfiles)), ... 
                     'filepath', fullfile(main_dir, 'ERPsets', 'GM'), 'Warning', 'on');
 ALLERP(CURRENTERP) = ERP;
+
+eeglab redraw; erplab redraw;
 
 
 %% CREATE FILTERED ERPSET

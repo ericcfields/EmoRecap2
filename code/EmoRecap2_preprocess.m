@@ -1,7 +1,7 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 7 February 2025
+%VERSION DATE: 13 March 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -15,7 +15,7 @@
 
 
 %clear the workspace and close all figures/windows
-clearvars; close all;
+clearvars; close all; clc;
 %make sure warnings are on
 warning('on');
 
@@ -40,7 +40,7 @@ if ~exist('subject_ids', 'var') || isempty(subject_ids)
     if exist('sub_id', 'var')
         subject_ids = {sub_id};
     else
-        subject_ids = input('\n\nSubject ID:  ', 's');
+        subject_ids = input('Subject ID:  ', 's');
     end
 end
 

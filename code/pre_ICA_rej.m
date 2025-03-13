@@ -1,7 +1,7 @@
 %Identify epochs to exclude from ICA training
 %
 %Author: Eric Fields
-%Version Date: 3 March 2025
+%Version Date: 13 March 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -16,7 +16,7 @@ clearvars; close all; clc;
 main_dir = EmoRecap2_main_dir();
 
 %Get subject
-sub_id = input('\n\nSubject ID:  ','s');
+sub_id = input('Subject ID:  ','s');
 if strcmpi(sub_id, 'rand')
     sub_id = rand_sub('preart', 'bad_epochs', main_dir);
     if isempty(sub_id)

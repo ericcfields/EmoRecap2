@@ -5,7 +5,7 @@
 % 3. Open artifact rejection script
 %
 %Author: Eric Fields
-%Version Date: 7 October 2024
+%Version Date: 13 March 2025
 
 %Copyright (c) 2023, Eric Fields
 %All rights reserved.
@@ -35,7 +35,7 @@ addpath(fullfile(main_dir, 'code', 'arf'));
 
 %If subject_ids variable is not defined above, prompt user
 if ~exist('subject_ids', 'var') || isempty(subject_ids)
-    subject_ids = input('\n\nSubject ID:  ','s');
+    subject_ids = input('Subject ID:  ','s');
 end
 if strcmpi(subject_ids, 'rand')
     subject_ids = rand_sub('preart', 'postart', main_dir);

@@ -3,7 +3,7 @@
 Process behvavioral data for EmoRecap2
 
 Author: Eric Fields
-Version Date: 4 March 2025
+Version Date: 13 March 2025
 
 Copyright (c) 2024, Eric Fields
 All rights reserved.
@@ -80,6 +80,9 @@ def SDT(hits, misses, fas, crs):
 
 
 def get_sub_st_data(sub_id):
+    """
+    Get trial level data for a single subject
+    """
     
     #Find psychopy file
     behav_file = [file for file in os.listdir(join(main_dir, 'psychopy')) if file.startswith(sub_id) and file.endswith('.csv')]
@@ -90,6 +93,12 @@ def get_sub_st_data(sub_id):
     behav_data = pd.read_csv(behav_file)
     #Replace periods
     behav_data.columns = [x.replace('.', '_') for x in behav_data.columns]
+    
+    #Check if list matches subject ID
+    assert len(behav_data.loc[behav_data['list'].notna(), 'list'].unique()) == 1
+    list_num = behav_data.loc[behav_data['list'].notna(), 'list'].unique()[0]
+    if  list_num != int(sub_id[:2]):
+        print('%s was run on list %d' % (sub_id, list_num))
     
     #Get relevant data from retrieval trials
     if behav_data['vividness_rating_response'].notna().sum() != 288:

@@ -6,7 +6,7 @@
 %postart EEGset, and creates ERPs from this set.
 %
 %Author: Eric Fields
-%Version Date: 7 October 2024
+%Version Date: 20 April 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -92,10 +92,17 @@ end
 %% Plot for quality check
 
 if ~batch_proc
-
-    %TO DO
-
+    ERP = pop_ploterps(ERP, 4:6, 1:32, 'AutoYlim', 'on', 'Axsize', [0.05, 0.08], ... 
+                       'BinNum', 'on', 'Blc', '-200   -1', 'Box', [6, 6], 'ChLabel', 'on', ... 
+                       'FontSizeChan', 10, 'FontSizeLeg', 12, 'FontSizeTicks',  10, ... 
+                       'LegPos', 'bottom', 'Linespec', {'b-', 'k-', 'r-'}, 'LineWidth', 1, ... 
+                       'Maximize', 'on', 'Position', [103.714, 15.9048, 106.857, 31.9048], ... 
+                       'Style', 'Classic', 'Tag', 'ERP_figure', 'Transparency',  0, ... 
+                       'xscale', [-200.0, 1000.0, -200:200:1000], 'YDir', 'reverse');
 end
+
+
+%% Add Bins
 
 function [ALLERP, ERP, CURRENTERP] = EmoRecap2_add_bins(ALLERP, ERP, CURRENTERP)
     

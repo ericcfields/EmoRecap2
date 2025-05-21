@@ -3,10 +3,9 @@
 Process behvavioral data for EmoRecap2
 
 Author: Eric Fields
-Version Date: 13 March 2025
+Version Date: 21 May 2025
 
-Copyright (c) 2024, Eric Fields
-All rights reserved.
+Copyright (c) 2025, Eric Fields
 This code is free and open source software made available under the terms of the 3-clause BSD license:
 https://opensource.org/licenses/BSD-3-Clause
 """
@@ -207,6 +206,19 @@ for sub_id in sub_ids:
         
         #Encoding valence ratings
         sub_data.loc[idx, 'valence_resp'] = subset['valence_rating_response'].mean()
+        
+        #Valence accuracy
+        if val == 'NEU':
+            sub_data.loc[idx, 'val_accuracy'] = subset.loc[subset['valence_rating_response'].notna(),'valence_rating_response'].isin([-1, 0, 1]).mean()
+        elif val == 'POS':
+            sub_data.loc[idx, 'val_accuracy'] = subset.loc[subset['valence_rating_response'].notna(),'valence_rating_response'].isin([1, 2,3]).mean()
+        elif val == 'NEG':
+            sub_data.loc[idx, 'val_accuracy'] = subset.loc[subset['valence_rating_response'].notna(),'valence_rating_response'].isin([-3, -2, -1]).mean()
+            
+        #Valence variance explained
+        val_arr = all_st.loc[(all_st['sub_id'] == sub_id) & all_st['valence_rating_response'].notna(), 'valence'].replace({'NEG': -1, 'NEU': 0, 'POS': 1}).values
+        rating_arr = all_st.loc[(all_st['sub_id'] == sub_id) & all_st['valence_rating_response'].notna(), 'valence_rating_response'].values
+        sub_data.loc[idx, 'val_r'] = sps.pearsonr(val_arr, rating_arr).statistic
         
         #Retrieval vividnes ratings
         sub_data.loc[idx, 'new_vivid_rating'] = subset.loc[subset['mem_cond'] == 'new', 'vividness_rating_response'].mean()

@@ -3,6 +3,11 @@
 %Author: Eric Fields
 %Version Date: 21 May 2025
 
+%Copyright (c) 2025, Eric Fields
+%This code is free and open source software made available under the terms 
+%of the 3-clause BSD license:
+%https://opensource.org/licenses/BSD-3-Clause
+
 clearvars; close all;
 
 %Study-specific parameters

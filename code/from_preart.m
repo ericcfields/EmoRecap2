@@ -7,8 +7,7 @@
 %Author: Eric Fields
 %Version Date: 13 March 2025
 
-%Copyright (c) 2023, Eric Fields
-%All rights reserved.
+%Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
 %of the 3-clause BSD license:
 %https://opensource.org/licenses/BSD-3-Clause

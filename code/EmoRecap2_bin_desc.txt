@@ -1,6 +1,6 @@
 #EmoRecap2
 #Bin descriptor file
-#Version Date: 21 May 2025
+#Version Date: 22 May 2025
 
 bin 1
     LD_enc_POS
@@ -67,7 +67,7 @@ bin 16
     .{164-166}
 
 ##### SUBSEQUENT MEMORY BINS #####
-#flags go from right to left in the syntax below--i.e., the rightmost number is flag 1)
+#Flags go from right to left in the syntax below--i.e., the rightmost number is flag 1
 #Flag 1 - Indicates whether the memory flags have been set
 #Flag 2 - Old reponse (any vividness)
 #Flag 3 - 2-3 vividness
@@ -202,6 +202,7 @@ bin 45
 bin 46
     FI_enc_NEG_veryvivid
     .{143:fb<xx1111>}
+
 ##### RETRIEVAL CORRECT RESPONSE BINS #####
 
 ### Marked as New ###
@@ -334,7 +335,14 @@ bin 76
     LD_ret_NEG_new_FA_veryvivid
     .{166}{196}{233}
 
+
+#########################################################
 ########## CORRECT VALENCE CATEGORIZATION BINS ##########
+#########################################################
+
+#Flags go from right to left in the syntax below--i.e., the rightmost number is flag 1
+#Flag 1 - Indicates whether the valence flags have been set
+#Flag 2 - Valence categorization was correct (matched condition)
 
 bin 77
     LD_enc_POS_valcorr
@@ -508,6 +516,7 @@ bin 114
 bin 115
     FI_enc_NEG_veryvivid_valcorr
     .{143:fb<xx1111>}{153}{201;202;203}
+
 ##### RETRIEVAL CORRECT RESPONSE BINS #####
 
 ### Marked as New ###

@@ -99,185 +99,483 @@ bin 22
     FI_enc_NEG_forgotten
     .{143:fb<000001>}
 
-### Remembered ###
+### Forgotten/Dimly Remembered ###
 
 bin 23
+    LD_enc_POS_forgotdim
+    .{131:fb<0000x1>}
+
+bin 24
+    LD_enc_NEU_forgotdim
+    .{132:fb<0000x1>}
+
+bin 25
+    LD_enc_NEG_forgotdim
+    .{133:fb<0000x1>}
+
+bin 26
+    FI_enc_POS_forgotdim
+    .{141:fb<0000x1>}
+
+bin 27
+    FI_enc_NEU_forgotdim
+    .{142:fb<0000x1>}
+
+bin 28
+    FI_enc_NEG_forgotdim
+    .{143:fb<0000x1>}
+
+### Remembered ###
+
+bin 29
     LD_enc_POS_remembered
     .{131:fb<xxxx11>}
 
-bin 24
+bin 30
     LD_enc_NEU_remembered
     .{132:fb<xxxx11>}
 
-bin 25
+bin 31
     LD_enc_NEG_remembered
     .{133:fb<xxxx11>}
 
-bin 26
+bin 32
     FI_enc_POS_remembered
     .{141:fb<xxxx11>}
 
-bin 27
+bin 33
     FI_enc_NEU_remembered
     .{142:fb<xxxx11>}
 
-bin 28
+bin 34
     FI_enc_NEG_remembered
     .{143:fb<xxxx11>}
 
 ### Remembered Moderately Vividly ###
 
-bin 29
+bin 35
     LD_enc_POS_vivid
     .{131:fb<xxx111>}
 
-bin 30
+bin 36
     LD_enc_NEU_vivid
     .{132:fb<xxx111>}
 
-bin 31
+bin 37
     LD_enc_NEG_vivid
     .{133:fb<xxx111>}
 
-bin 32
+bin 38
     FI_enc_POS_vivid
     .{141:fb<xxx111>}
 
-bin 33
+bin 39
     FI_enc_NEU_vivid
     .{142:fb<xxx111>}
 
-bin 34
+bin 40
     FI_enc_NEG_vivid
     .{143:fb<xxx111>}
 
 ### Remembered Very Vividly ###
 
-bin 35
+bin 41
     LD_enc_POS_veryvivid
     .{131:fb<xx1111>}
 
-bin 36
+bin 42
     LD_enc_NEU_veryvivid
     .{132:fb<xx1111>}
 
-bin 37
+bin 43
     LD_enc_NEG_veryvivid
     .{133:fb<xx1111>}
 
-bin 38
+bin 44
     FI_enc_POS_veryvivid
     .{141:fb<xx1111>}
 
-bin 39
+bin 45
     FI_enc_NEU_veryvivid
     .{142:fb<xx1111>}
 
-bin 40
+bin 46
     FI_enc_NEG_veryvivid
     .{143:fb<xx1111>}
 ##### RETRIEVAL CORRECT RESPONSE BINS #####
 
 ### Marked as New ###
 
-bin 41
+bin 47
     LD_ret_POS_old_miss
     .{161}{191}{230}
 
-bin 42
+bin 48
     LD_ret_NEU_old_miss
     .{162}{192}{230}
 
-bin 43
+bin 49
     LD_ret_NEG_old_miss
     .{163}{193}{230}
 
-bin 44
+bin 50
     LD_ret_POS_new_CR
     .{164}{194}{230}
 
-bin 45
+bin 51
     LD_ret_NEU_new_CR
     .{165}{195}{230}
 
-bin 46
+bin 52
     LD_ret_NEG_new_CR
     .{166}{196}{230}
 
+### Marked as New or Dimly Remembered ###
+
+bin 53
+    LD_ret_POS_old_missdim
+    .{161}{191}{230;231}
+
+bin 54
+    LD_ret_NEU_old_missdim
+    .{162}{192}{230;231}
+
+bin 55
+    LD_ret_NEG_old_missdim
+    .{163}{193}{230;231}
+
+bin 56
+    LD_ret_POS_new_CRdim
+    .{164}{194}{230;231}
+
+bin 57
+    LD_ret_NEU_new_CRdim
+    .{165}{195}{230;231}
+
+bin 58
+    LD_ret_NEG_new_CRdim
+    .{166}{196}{230;231}
+
 ### Marked as Old ###
 
-bin 47
+bin 59
     LD_ret_POS_old_hit
     .{161}{191}{231;232;233}
 
-bin 48
+bin 60
     LD_ret_NEU_old_hit
     .{162}{192}{231;232;233}
 
-bin 49
+bin 61
     LD_ret_NEG_old_hit
     .{163}{193}{231;232;233}
 
-bin 50
+bin 62
     LD_ret_POS_new_FA
     .{164}{194}{231;232;233}
 
-bin 51
+bin 63
     LD_ret_NEU_new_FA
     .{165}{195}{231;232;233}
 
-bin 52
+bin 64
     LD_ret_NEG_new_FA
     .{166}{196}{231;232;233}
 
 ### Marked as Old - Moderately Vivid ###
 
-bin 53
+bin 65
     LD_ret_POS_old_hit_vivid
     .{161}{191}{232;233}
 
-bin 54
+bin 66
     LD_ret_NEU_old_hit_vivid
     .{162}{192}{232;233}
 
-bin 55
+bin 67
     LD_ret_NEG_old_hit_vivid
     .{163}{193}{232;233}
 
-bin 56
+bin 68
     LD_ret_POS_new_FA_vivid
     .{164}{194}{232;233}
 
-bin 57
+bin 69
     LD_ret_NEU_new_FA_vivid
     .{165}{195}{232;233}
 
-bin 58
+bin 70
     LD_ret_NEG_new_FA_vivid
     .{166}{196}{232;233}
 
 ### Marked as Old - Very Vivid ###
 
-bin 59
+bin 71
     LD_ret_POS_old_hit_veryvivid
     .{161}{191}{233}
 
-bin 60
+bin 72
     LD_ret_NEU_old_hit_veryvivid
     .{162}{192}{233}
 
-bin 61
+bin 73
     LD_ret_NEG_old_hit_veryvivid
     .{163}{193}{233}
 
-bin 62
+bin 74
     LD_ret_POS_new_FA_veryvivid
     .{164}{194}{233}
 
-bin 63
+bin 75
     LD_ret_NEU_new_FA_veryvivid
     .{165}{195}{233}
 
-bin 64
+bin 76
     LD_ret_NEG_new_FA_veryvivid
     .{166}{196}{233}
+
+########## CORRECT VALENCE CATEGORIZATION BINS ##########
+
+bin 77
+    LD_enc_POS_valcorr
+    .{131}{141}{151}{205;206;207}
+
+bin 78
+    LD_enc_NEU_valcorr
+    .{132}{142}{152}{203;204;205}
+
+bin 79
+    LD_enc_NEG_valcorr
+    .{133}{143}{153}{201;202;203}
+
+bin 80
+    FI_enc_POS_valcorr
+    .{141}{151}{205;206;207}
+
+bin 81
+    FI_enc_NEU_valcorr
+    .{142}{152}{203;204;205}
+
+bin 82
+    FI_enc_NEG_valcorr
+    .{143}{153}{201;202;203}
+
+bin 83
+    LD_ret_POS_old_valcorr
+    .{161:fb<000011>}
+
+bin 84
+    LD_ret_NEU_old_valcorr
+    .{162:fb<000011>}
+
+bin 85
+    LD_ret_NEG_old_valcorr
+    .{163:fb<000011>}
+
+##### SUBSEQUENT MEMORY BINS #####
+#flags go from right to left in the syntax below--i.e., the rightmost number is flag 1)
+#Flag 1 - Indicates whether the memory flags have been set
+#Flag 2 - Old reponse (any vividness)
+#Flag 3 - 2-3 vividness
+#Flag 4 - 3 vividness
+
+### Forgotten ###
+
+bin 86
+    LD_enc_POS_forgotten_valcorr
+    .{131:fb<000001>}{141}{151}{205;206;207}
+
+bin 87
+    LD_enc_NEU_forgotten_valcorr
+    .{132:fb<000001>}{142}{152}{203;204;205}
+
+bin 88
+    LD_enc_NEG_forgotten_valcorr
+    .{133:fb<000001>}{143}{153}{201;202;203}
+
+bin 89
+    FI_enc_POS_forgotten_valcorr
+    .{141:fb<000001>}{151}{205;206;207}
+
+bin 90
+    FI_enc_NEU_forgotten_valcorr
+    .{142:fb<000001>}{152}{203;204;205}
+
+bin 91
+    FI_enc_NEG_forgotten_valcorr
+    .{143:fb<000001>}{153}{201;202;203}
+
+### Forgotten/Dimly Remembered ###
+
+bin 92
+    LD_enc_POS_forgotdim_valcorr
+    .{131:fb<0000x1>}{141}{151}{205;206;207}
+
+bin 93
+    LD_enc_NEU_forgotdim_valcorr
+    .{132:fb<0000x1>}{142}{152}{203;204;205}
+
+bin 94
+    LD_enc_NEG_forgotdim_valcorr
+    .{133:fb<0000x1>}{143}{153}{201;202;203}
+
+bin 95
+    FI_enc_POS_forgotdim_valcorr
+    .{141:fb<0000x1>}{151}{205;206;207}
+
+bin 96
+    FI_enc_NEU_forgotdim_valcorr
+    .{142:fb<0000x1>}{152}{203;204;205}
+
+bin 97
+    FI_enc_NEG_forgotdim_valcorr
+    .{143:fb<0000x1>}{153}{201;202;203}
+
+### Remembered ###
+
+bin 98
+    LD_enc_POS_remembered_valcorr
+    .{131:fb<xxxx11>}{141}{151}{205;206;207}
+
+bin 99
+    LD_enc_NEU_remembered_valcorr
+    .{132:fb<xxxx11>}{142}{152}{203;204;205}
+
+bin 100
+    LD_enc_NEG_remembered_valcorr
+    .{133:fb<xxxx11>}{143}{153}{201;202;203}
+
+bin 101
+    FI_enc_POS_remembered_valcorr
+    .{141:fb<xxxx11>}{151}{205;206;207}
+
+bin 102
+    FI_enc_NEU_remembered_valcorr
+    .{142:fb<xxxx11>}{152}{203;204;205}
+
+bin 103
+    FI_enc_NEG_remembered_valcorr
+    .{143:fb<xxxx11>}{153}{201;202;203}
+
+### Remembered Moderately Vividly ###
+
+bin 104
+    LD_enc_POS_vivid_valcorr
+    .{131:fb<xxx111>}{141}{151}{205;206;207}
+
+bin 105
+    LD_enc_NEU_vivid_valcorr
+    .{132:fb<xxx111>}{142}{152}{203;204;205}
+
+bin 106
+    LD_enc_NEG_vivid_valcorr
+    .{133:fb<xxx111>}{143}{153}{201;202;203}
+
+bin 107
+    FI_enc_POS_vivid_valcorr
+    .{141:fb<xxx111>}{151}{205;206;207}
+
+bin 108
+    FI_enc_NEU_vivid_valcorr
+    .{142:fb<xxx111>}{152}{203;204;205}
+
+bin 109
+    FI_enc_NEG_vivid_valcorr
+    .{143:fb<xxx111>}{153}{201;202;203}
+
+### Remembered Very Vividly ###
+
+bin 110
+    LD_enc_POS_veryvivid_valcorr
+    .{131:fb<xx1111>}{141}{151}{205;206;207}
+
+bin 111
+    LD_enc_NEU_veryvivid_valcorr
+    .{132:fb<xx1111>}{142}{152}{203;204;205}
+
+bin 112
+    LD_enc_NEG_veryvivid_valcorr
+    .{133:fb<xx1111>}{143}{153}{201;202;203}
+
+bin 113
+    FI_enc_POS_veryvivid_valcorr
+    .{141:fb<xx1111>}{151}{205;206;207}
+
+bin 114
+    FI_enc_NEU_veryvivid_valcorr
+    .{142:fb<xx1111>}{152}{203;204;205}
+
+bin 115
+    FI_enc_NEG_veryvivid_valcorr
+    .{143:fb<xx1111>}{153}{201;202;203}
+##### RETRIEVAL CORRECT RESPONSE BINS #####
+
+### Marked as New ###
+
+bin 116
+    LD_ret_POS_old_miss_valcorr
+    .{161:fb<000011>}{191}{230}
+
+bin 117
+    LD_ret_NEU_old_miss_valcorr
+    .{162:fb<000011>}{192}{230}
+
+bin 118
+    LD_ret_NEG_old_miss_valcorr
+    .{163:fb<000011>}{193}{230}
+
+### Marked as New or Dimly Remembered ###
+
+bin 119
+    LD_ret_POS_old_missdim_valcorr
+    .{161:fb<000011>}{191}{230;231}
+
+bin 120
+    LD_ret_NEU_old_missdim_valcorr
+    .{162:fb<000011>}{192}{230;231}
+
+bin 121
+    LD_ret_NEG_old_missdim_valcorr
+    .{163:fb<000011>}{193}{230;231}
+
+### Marked as Old ###
+
+bin 122
+    LD_ret_POS_old_hit_valcorr
+    .{161:fb<000011>}{191}{231;232;233}
+
+bin 123
+    LD_ret_NEU_old_hit_valcorr
+    .{162:fb<000011>}{192}{231;232;233}
+
+bin 124
+    LD_ret_NEG_old_hit_valcorr
+    .{163:fb<000011>}{193}{231;232;233}
+
+### Marked as Old - Moderately Vivid ###
+
+bin 125
+    LD_ret_POS_old_hit_vivid_valcorr
+    .{161:fb<000011>}{191}{232;233}
+
+bin 126
+    LD_ret_NEU_old_hit_vivid_valcorr
+    .{162:fb<000011>}{192}{232;233}
+
+bin 127
+    LD_ret_NEG_old_hit_vivid_valcorr
+    .{163:fb<000011>}{193}{232;233}
+
+### Marked as Old - Very Vivid ###
+
+bin 128
+    LD_ret_POS_old_hit_veryvivid_valcorr
+    .{161:fb<000011>}{191}{233}
+
+bin 129
+    LD_ret_NEU_old_hit_veryvivid_valcorr
+    .{162:fb<000011>}{192}{233}
+
+bin 130
+    LD_ret_NEG_old_hit_veryvivid_valcorr
+    .{163:fb<000011>}{193}{233}

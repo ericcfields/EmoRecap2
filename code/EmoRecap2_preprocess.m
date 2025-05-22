@@ -254,9 +254,9 @@ for i = 1:length(sub_ids)
     [ALLEEG, EEG] = eeg_store(ALLEEG, EEG, CURRENTSET);
     %Add memory flags to EEG.EVENTLIST
     try
-        EEG = EmoRecap2_add_mem_flags(EEG, main_dir);
+        EEG = EmoRecap2_add_flags(EEG, main_dir);
     catch
-        warning('There was a problem adding the memory flags.');
+        warning('There was a problem adding the user flags.');
     end
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_elist'], 'gui', 'off');
     EEG = pop_exporteegeventlist( EEG , 'Filename', fullfile(main_dir, 'belist', [sub_id '_eventlist.txt']));
@@ -284,12 +284,17 @@ for i = 1:length(sub_ids)
     if ~all(EEG.EVENTLIST.trialsperbin(16) == 96)
         warning('Bin 16 should have 96 trials each, but it doesn''t.');
     end
-    if ~all(EEG.EVENTLIST.trialsperbin(1:6) == (EEG.EVENTLIST.trialsperbin(17:22) + EEG.EVENTLIST.trialsperbin(23:28)))
-        warning('Subsequent remember and subsequent forgotten bins don''t add to total number of encoding trials.');
+    assert(~any(EEG.EVENTLIST.trialsperbin(1:6) - (EEG.EVENTLIST.trialsperbin(17:22) + EEG.EVENTLIST.trialsperbin(29:34)) > 1));
+    assert(~any(EEG.EVENTLIST.trialsperbin(1:6) - (EEG.EVENTLIST.trialsperbin(23:28) + EEG.EVENTLIST.trialsperbin(35:40)) > 1));
+    assert(~any(EEG.EVENTLIST.trialsperbin(7:12) - (EEG.EVENTLIST.trialsperbin(47:52) + EEG.EVENTLIST.trialsperbin(59:64)) > 1));
+    assert(~any(EEG.EVENTLIST.trialsperbin(7:12) - (EEG.EVENTLIST.trialsperbin(53:58) + EEG.EVENTLIST.trialsperbin(65:70)) > 1));
+    %Calculate valence accuracy
+    if any((EEG.EVENTLIST.trialsperbin(77:79) ./ EEG.EVENTLIST.trialsperbin(1:3)) < .75)
+        warning('Valence accuracy is below 0.75 for at least one condition');
     end
-    if ~all(EEG.EVENTLIST.trialsperbin(7:12) == (EEG.EVENTLIST.trialsperbin(41:46) + EEG.EVENTLIST.trialsperbin(47:52)))
-        warning('Retrieval remember and subsequent forgotten bins don''t add to total number of retrieval trials.');
-    end
+    %Check valence accruacy bins
+    assert(all(EEG.EVENTLIST.trialsperbin(77:79) == EEG.EVENTLIST.trialsperbin(80:82)));
+    assert(~any((EEG.EVENTLIST.trialsperbin(77:79) - EEG.EVENTLIST.trialsperbin(83:85)) > 1));
 
     %Add ICA weights if they exist
     if exist(fullfile(main_dir, 'ICA', [sub_id '_ICAw.txt']), 'file')

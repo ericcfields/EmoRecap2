@@ -1,7 +1,7 @@
 %Add user flags indicating subsequent memory status for EmoRecap2 ERP
 %
 %Author: Eric Fields
-%Version Date: 21 May 2025
+%Version Date: 27 May 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -39,9 +39,15 @@ function EEG = EmoRecap2_add_flags(EEG, main_dir)
             trial_info{i, 'ret_ev'} = NaN;
         else
             ret_ev = ret_idx(find((ret_fixations == trial_info{i, 'fixation'}) & (ret_LDs == trial_info{i, 'LD_enc'}+30))); %#ok<FNDSB>
-            assert(length(ret_ev)==1);
-            trial_info{i, 'vivid_rating'} = EEG.EVENTLIST.eventinfo(ret_ev+2).code-230;
-            trial_info{i, 'ret_ev'} = ret_ev;
+            if isempty(ret_ev)
+                warning('No matching retrieval trial for %d %d', trial_info{i, 1}, trial_info{i, 2});
+                trial_info{i, 'ret_ev'} = NaN;
+                trial_info{i, 'vivid_rating'} = NaN;
+            else
+                assert(length(ret_ev)==1);
+                trial_info{i, 'ret_ev'} = ret_ev;
+                trial_info{i, 'vivid_rating'} = EEG.EVENTLIST.eventinfo(ret_ev+2).code-230;
+            end
         end
     end
 

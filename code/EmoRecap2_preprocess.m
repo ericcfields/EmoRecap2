@@ -1,7 +1,7 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 13 March 2025
+%VERSION DATE: 5 June 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -116,7 +116,7 @@ for i = 1:length(sub_ids)
     else
         
         %Import data
-        EEG = loadcurry(fullfile(main_dir, 'curry', [sub_id, '.cdt']), 'KeepTriggerChannel', 'True', 'CurryLocations', 'False');
+        EEG = loadcurry(fullfile(main_dir, 'curry', [sub_id, '.cdt']), 'KeepTriggerChannel', 'True', 'CurryLocations', 'True');
         EEG.subject = sub_id;
         [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, 0, 'setname', sub_id, 'gui', 'off');
         

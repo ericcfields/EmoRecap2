@@ -6,7 +6,7 @@
 %postart EEGset, and creates ERPs from this set.
 %
 %Author: Eric Fields
-%Version Date: 20 April 2025
+%Version Date: 19 August 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -63,7 +63,7 @@ else
 end
 
 %Add bins
-%[ALLERP, ERP, CURRENTERP] = EmCon_add_bins(ALLERP, ERP, CURRENTERP);
+%[ALLERP, ERP, CURRENTERP] = EmoRecap2_add_bins(ALLERP, ERP, CURRENTERP);
 
 %Save ERP
 if batch_proc
@@ -105,10 +105,10 @@ end
 
 function [ALLERP, ERP, CURRENTERP] = EmoRecap2_add_bins(ALLERP, ERP, CURRENTERP)
     
-    %Add difference waves
+    %Add difference wave bins
     %TO DO
 
-    %Add main effect waves
+    %Add main effect bins
     %TO DO
     
     %Update ALLERP

@@ -1,7 +1,7 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 5 June 2025
+%VERSION DATE: 19 August 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -96,11 +96,6 @@ for i = 1:length(sub_ids)
 
     %start (or re-start) EEGLAB
     [ALLEEG, EEG, CURRENTSET, ALLCOM] = eeglab; %#ok<ASGLU>
-    
-
-    %% Process behavioral data
-
-    %TO DO
     
 
     %% Import EEG and channel locations
@@ -201,13 +196,11 @@ for i = 1:length(sub_ids)
     %% Re-reference
     
     %Find numbers of reference channels
-    if i == 1 %only need to do this the first time through the loop
-        ref_chans = find(ismember({EEG.chanlocs.labels}, ref_chans));
-        excl_re_ref = find(ismember({EEG.chanlocs.labels}, excl_re_ref));
-    end
+    ref_chans_num = find(ismember({EEG.chanlocs.labels}, ref_chans));
+    excl_re_ref_num = find(ismember({EEG.chanlocs.labels}, excl_re_ref));
 
     %Re-reference
-    EEG = pop_reref(EEG, ref_chans,'exclude', excl_re_ref);
+    EEG = pop_reref(EEG, ref_chans_num,'exclude', excl_re_ref_num);
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_ref'], 'gui', 'off');
     
     
@@ -266,7 +259,7 @@ for i = 1:length(sub_ids)
                          'IndexEL', 1, 'SendEL2', 'EEG&Text', 'Voutput', 'EEG');
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_bins'], 'gui', 'off');
 
-    %Epoch the data; use the mean of the full epoch as the baseline
+    %Epoch the data; use the mean of the full epoch as the baseline (for ICA)
     EEG = pop_epochbin(EEG, epoch_time, 'all');
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_be'], 'gui', 'off');
     
@@ -288,11 +281,11 @@ for i = 1:length(sub_ids)
     assert(~any(EEG.EVENTLIST.trialsperbin(1:6) - (EEG.EVENTLIST.trialsperbin(23:28) + EEG.EVENTLIST.trialsperbin(35:40)) > 1));
     assert(~any(EEG.EVENTLIST.trialsperbin(7:12) - (EEG.EVENTLIST.trialsperbin(47:52) + EEG.EVENTLIST.trialsperbin(59:64)) > 1));
     assert(~any(EEG.EVENTLIST.trialsperbin(7:12) - (EEG.EVENTLIST.trialsperbin(53:58) + EEG.EVENTLIST.trialsperbin(65:70)) > 1));
-    %Calculate valence accuracy
+    %Check valence accuracy
     if any((EEG.EVENTLIST.trialsperbin(77:79) ./ EEG.EVENTLIST.trialsperbin(1:3)) < .75)
         warning('Valence accuracy is below 0.75 for at least one condition');
     end
-    %Check valence accruacy bins
+    %Check valence accuracy bins
     assert(all(EEG.EVENTLIST.trialsperbin(77:79) == EEG.EVENTLIST.trialsperbin(80:82)));
     assert(~any((EEG.EVENTLIST.trialsperbin(77:79) - EEG.EVENTLIST.trialsperbin(83:85)) > 1));
 

@@ -1,7 +1,7 @@
 %Add user flags indicating subsequent memory status for EmoRecap2 ERP
 %
 %Author: Eric Fields
-%Version Date: 27 May 2025
+%Version Date: 19 August 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -44,7 +44,7 @@ function EEG = EmoRecap2_add_flags(EEG, main_dir)
                 trial_info{i, 'ret_ev'} = NaN;
                 trial_info{i, 'vivid_rating'} = NaN;
             else
-                assert(length(ret_ev)==1);
+                assert(isscalar(ret_ev));
                 trial_info{i, 'ret_ev'} = ret_ev;
                 trial_info{i, 'vivid_rating'} = EEG.EVENTLIST.eventinfo(ret_ev+2).code-230;
             end
@@ -155,7 +155,7 @@ function EEG = set_elist_user_flag(EEG, event_num, flag, value)
     
     %If setting the flag to the same value for every event, resize value
     %input to match
-    if length(value) == 1
+    if isscalar(value)
         repmat(value, [1, length(event_num)]);
     end
     

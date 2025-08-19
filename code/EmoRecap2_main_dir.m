@@ -1,9 +1,9 @@
 %Define main data directory for EmoRecap2
 %
 %Author: Eric Fields
-%Version Date: 7 October 2024
+%Version Date: 16 August 2025
 
-%Copyright (c) 2024, Eric Fields
+%Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
 %of the 3-clause BSD license:
 %https://opensource.org/licenses/BSD-3-Clause
@@ -11,7 +11,7 @@
 function main_dir = EmoRecap2_main_dir()
 
     %Define main directory
-    main_dir = 'C:\Users\fieldsec\OneDrive - Westminster College\Documents\ECF\Research\EmoRecap2\DATA';
+    main_dir = 'C:\Users\E_FIELDS2\Documents\ECF\Research\EmoRecap2\DATA';
     
     %Make sure the directory exists
     if ~exist(main_dir, 'dir')

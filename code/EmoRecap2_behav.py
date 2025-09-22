@@ -17,6 +17,8 @@ import numpy as np
 import scipy.stats as sps
 import pandas as pd
 
+pd.set_option('future.no_silent_downcasting', True)
+
 
 def SDT(hits, misses, fas, crs):
     """ 
@@ -152,7 +154,7 @@ def get_sub_st_data(sub_id):
 
 #%% SET-UP
 
-main_dir = r'C:\Users\fieldsec\OneDrive - Westminster College\Documents\ECF\Research\EmoRecap2\DATA'
+main_dir = r'C:\Users\E_FIELDS2\Documents\ECF\Research\EmoRecap2\DATA'
 
 sub_ids = [file[:12] for file in os.listdir(join(main_dir, 'psychopy')) if file[:1].isdigit() and file.endswith('.csv')]
 
@@ -216,7 +218,7 @@ for sub_id in sub_ids:
             sub_data.loc[idx, 'val_accuracy'] = subset.loc[subset['valence_rating_response'].notna(),'valence_rating_response'].isin([-3, -2, -1]).mean()
             
         #Valence variance explained
-        val_arr = all_st.loc[(all_st['sub_id'] == sub_id) & all_st['valence_rating_response'].notna(), 'valence'].replace({'NEG': -1, 'NEU': 0, 'POS': 1}).values
+        val_arr = all_st.loc[(all_st['sub_id'] == sub_id) & all_st['valence_rating_response'].notna(), 'valence'].replace({'NEG': -1, 'NEU': 0, 'POS': 1}).infer_objects(copy=False).values
         rating_arr = all_st.loc[(all_st['sub_id'] == sub_id) & all_st['valence_rating_response'].notna(), 'valence_rating_response'].values
         sub_data.loc[idx, 'val_r'] = sps.pearsonr(val_arr, rating_arr).statistic
         

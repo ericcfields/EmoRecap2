@@ -3,7 +3,7 @@
 Process behvavioral data for EmoRecap2
 
 Author: Eric Fields
-Version Date: 21 May 2025
+Version Date: 3 October 2025
 
 Copyright (c) 2025, Eric Fields
 This code is free and open source software made available under the terms of the 3-clause BSD license:
@@ -177,6 +177,11 @@ for sub_id in sub_ids:
         #Recalculate old-new
         st_data.loc[st_data['vividness_rating_response'].isin([1.0, 2.0, 3.0]), 'old_new'] = 1
         st_data.loc[st_data['vividness_rating_response'] == 0.0, 'old_new'] = 0
+    elif sub_id == '22_EmoRecap2':
+        #Remove trials that were repeated due to computer error
+        rp_unique_ids = np.array([40, 69, 30, 66, 67, 29, 92, 37, 69, 74, 20, 39, 59, 59, 21])
+        assert all(st_data.loc[0:14, 'unique_id'] == rp_unique_ids)
+        st_data = st_data[15:]
 
     #Concatenate with previous subjects
     all_st = pd.concat((all_st, st_data))
@@ -200,7 +205,7 @@ for sub_id in sub_ids:
         idx = (sub_id, val)
         
         subset_idx = ((all_st['sub_id'] == sub_id) & (all_st['valence'] == val))
-        if sub_id != '12_EmoRecap2':
+        if sub_id != '12_EmoRecap2' and sub_id != '22_EmoRecap2':
             assert subset_idx.sum() == 96
         if subset_idx.sum() != 96:
             print('WARNING: Wrong trial numbers for %s' % sub_id)

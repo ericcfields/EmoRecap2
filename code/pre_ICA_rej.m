@@ -1,7 +1,7 @@
 %Identify epochs to exclude from ICA training
 %
 %Author: Eric Fields
-%Version Date: 13 March 2025
+%Version Date: 3 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -30,9 +30,12 @@ end
 EEG = pop_loadset('filename', [sub_id '_preart.set'], 'filepath', fullfile(main_dir, 'EEGsets'));
 [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, 0);
 
-%Set CP4 to 0 for 03_EmoRecap2 to make visualization easier
+%Set bad channels to 9 to make visualization easier
 if strcmp(sub_id, '03_EmoRecap2')
     EEG.data(22, :, :) = 0;
+    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+elseif strcmp(sub_id, '22_EmoRecap2')
+    EEG.data([10, 14], :, :) = 0;
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
 end
 

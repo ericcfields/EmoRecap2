@@ -245,6 +245,7 @@ for i = 1:length(sub_ids)
     %Create event list
     EEG  = pop_creabasiceventlist(EEG, 'AlphanumericCleaning', 'on', 'BoundaryNumeric', {-99}, 'BoundaryString', {'boundary'});
     [ALLEEG, EEG] = eeg_store(ALLEEG, EEG, CURRENTSET);
+    
     %Add memory flags to EEG.EVENTLIST
     try
         EEG = EmoRecap2_add_flags(EEG, main_dir);

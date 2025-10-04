@@ -1,7 +1,12 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 3 October 2025
+%Version Date: 4 October 2025
+
+%Copyright (c) 2025, Eric Fields
+%This code is free and open source software made available under the terms 
+%of the 3-clause BSD license:
+%https://opensource.org/licenses/BSD-3-Clause
 
 
 %% SET-UP
@@ -10,13 +15,20 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-% sub_ids = {'20_EmoRecap2', '21_EmoRecap2'};
+% sub_ids = {'07_EmoRecap2', '12_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
 sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
 
+%Analysis parameters
 lp_filt_cutoff = 30;
 sampling_rate = 128;
 n_time_pts = 269;
+
+%Save results as
+output_file = fullfile(main_dir, 'stats', 'similarity_results_LDdiff2FI.mat');
+
+
+%% CALCULATE SIMIALRITY FOR ALL SUBJECTS
 
 %Pre-allocate
 sGND = struct;
@@ -25,9 +37,6 @@ sGND.time_pts = NaN(1, n_time_pts);
 sGND.M_id = NaN(n_time_pts, n_time_pts, length(sub_ids));
 sGND.M_val_match = NaN(n_time_pts, n_time_pts, length(sub_ids));
 sGND.M_val_diff = NaN(n_time_pts, n_time_pts, length(sub_ids));
-
-
-%% LOOP THROUGH SUBECTS
 
 tic;
 for s = 1:length(sub_ids)
@@ -52,62 +61,34 @@ for s = 1:length(sub_ids)
     EEG = pop_resample(EEG, sampling_rate);
     EEG.setname = strrep(EEG.setname, ' resampled', '_dsmpl');
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-
     assert(size(EEG.data, 2) == n_time_pts);
-    
-    %Get needed epoch and bin information in a more convenient format
-    ep_bins = cellfun(@(x) x(1), {EEG.event.bini});
-    enc_FI_ep = find(ismember(ep_bins, 4:6));
-    ret_LD_ep = find(ismember(ep_bins, 7:9));
-    rej_ep = find(EEG.reject.rejmanual);
-    all_event_epochs = [EEG.EVENTLIST.eventinfo.bepoch];
-    
+
     %%%%% CALCULATE SIMILARITIES %%%%%
+
+    %Find encoding and retrieval epochs and matching relationships
+    [enc_FI_ep, ret_LD_ep, match_ids] = EmoRecap2_find_match_ids(EEG);
+
+    %Check trial numbers
+    n_enc_trials = length(enc_FI_ep);
+    n_ret_trials = length(ret_LD_ep);
+    if n_enc_trials ~= 192
+        fprintf('%d encoding trials for %s\n', n_enc_trials, sub_id);
+    end
+    if n_ret_trials ~= 192
+        fprintf('%d retrieval trials for %s\n', n_ret_trials, sub_id);
+    end
     
-    %pre-allocate key arrays
-    sim_vals = NaN(192, 192, size(EEG.data, 2), size(EEG.data, 2), 'single');
-    match_ids = NaN(192, 192);
-    
+    %Calculate similarity for all pairwise combinations of time points
+    sim_vals = NaN(n_enc_trials, n_ret_trials, n_time_pts, n_time_pts, 'single');
     for i = 1:length(enc_FI_ep)
         for j = 1:length(ret_LD_ep)
-    
-            %Get epoch numbers for encoding and retrieval trials
             enc_ep = enc_FI_ep(i);
             ret_ep = ret_LD_ep(j);
-    
-            %Find these events in the original event list
-            enc_ev = find(enc_ep == all_event_epochs);
-            assert(isscalar(enc_ev));
-            ret_ev = find(ret_ep == all_event_epochs);
-            assert(isscalar(ret_ev));
-    
-            %Get valence and unique IDs for these trials
-            enc_val = mod(EEG.EVENTLIST.eventinfo(enc_ev).code, 10);
-            enc_unique = EEG.EVENTLIST.eventinfo(enc_ev-2).code;
-            %assert(ismember(enc_val, 1:3)); assert(ismember(enc_unique, 1:96));
-            ret_val = mod(EEG.EVENTLIST.eventinfo(ret_ev).code, 10);
-            ret_unique = EEG.EVENTLIST.eventinfo(ret_ev-1).code;
-            %assert(ismember(ret_val, 1:3)); assert(ismember(ret_unique, 1:96));
-    
-            %Figure out matching relationship
-            %same image = 2; same valence = 1; different valence = 0
-            %negative numbers indicate trial was rejected for artifact
-            if enc_val == ret_val
-                if enc_unique == ret_unique
-                    match_ids(i, j) = 2;
-                else
-                    match_ids(i, j) = 1;
-                end
-            else
-                match_ids(i, j) = 0;
-            end
-            if any(enc_ep == rej_ep | ret_ep == rej_ep)
-                match_ids(i, j) = match_ids(i, j) * -1;
-            end
-    
-            %Calculate similarity for all pairwise combinations of time points
-            sim_vals(i, j, :, :) = corr(EEG.data(1:30, :, enc_ep), EEG.data(1:30, :, ret_ep));
-    
+            enc_data = EEG.data(1:30, :, enc_ep);
+            % ret_data = EEG.data(1:30, :, ret_ep);
+            assert(EEG.epoch(enc_ep-1).eventbini(1) == EEG.epoch(enc_ep).eventbini(1) - 3)
+            ret_data = EEG.data(1:30, :, ret_ep) - EEG.data(1:30, :, enc_ep-1);
+            sim_vals(i, j, :, :) = corr(enc_data, ret_data);
         end
     end
     
@@ -123,18 +104,20 @@ for s = 1:length(sub_ids)
     for t1 = 1:n_time_pts
         for t2 = 1:n_time_pts
             sim_subset = squeeze(sim_vals(:, :, t1, t2));
-            sGND.M_id(t1, t2, s) = mean(sim_subset(match_ids==2));
-            sGND.M_val_match(t1, t2, s) = mean(sim_subset(match_ids==1));
-            sGND.M_val_diff(t1, t2, s) = mean(sim_subset(match_ids==0));
+            sGND.M_id(t1, t2, s) = mean(sim_subset(match_ids==3));
+            sGND.M_val_match(t1, t2, s) = mean(sim_subset(match_ids==2));
+            sGND.M_val_diff(t1, t2, s) = mean(sim_subset(match_ids==1));
         end
     end
 
 end
 toc;
 
+eeglab redraw;
+
+
 %% SAVE RESULTS
 
-clear('sim_vals');
-save(fullfile(main_dir, 'stats', 'similarity_results.mat'), 'sGND');
-
-eeglab redraw;
+if output_file
+    save(output_file, 'sGND');
+end

@@ -1,0 +1,69 @@
+%Find the encoding and retrieval epochs, then find the matching
+%relationship for every combination of encoding and retrieval epoch
+%
+%Author: Eric Fields
+%Version Date: 4 October 2025
+
+%Copyright (c) 2025, Eric Fields
+%This code is free and open source software made available under the terms 
+%of the 3-clause BSD license:
+%https://opensource.org/licenses/BSD-3-Clause
+
+function [enc_FI_ep, ret_LD_ep, match_ids] = EmoRecap2_find_match_ids(EEG)
+
+    %Find encoding and retrieval epochs
+    ep_bins = cellfun(@(x) x(1), {EEG.event.bini});
+    enc_FI_ep = find(ismember(ep_bins, 4:6));
+    ret_LD_ep = find(ismember(ep_bins, 7:9));
+    
+    %Find epochs that were rejected for artifact
+    rej_ep = find(EEG.reject.rejmanual);
+    
+    %Get an array of all the event codes in the raw data
+    all_event_epochs = [EEG.EVENTLIST.eventinfo.bepoch];
+    
+    %% FIND MATCH IDS
+    
+    match_ids = NaN(length(enc_FI_ep), length(ret_LD_ep));
+    
+    for i = 1:length(enc_FI_ep)
+            for j = 1:length(ret_LD_ep)
+    
+                %Get epoch numbers for encoding and retrieval trials
+                enc_ep = enc_FI_ep(i);
+                ret_ep = ret_LD_ep(j);
+        
+                %Find these events in the original event list
+                enc_ev = find(enc_ep == all_event_epochs);
+                assert(isscalar(enc_ev));
+                ret_ev = find(ret_ep == all_event_epochs);
+                assert(isscalar(ret_ev));
+        
+                %Get valence and unique IDs for these trials
+                enc_val = mod(EEG.EVENTLIST.eventinfo(enc_ev).code, 10);
+                enc_unique = EEG.EVENTLIST.eventinfo(enc_ev-2).code;
+                %assert(ismember(enc_val, 1:3)); assert(ismember(enc_unique, 1:96));
+                ret_val = mod(EEG.EVENTLIST.eventinfo(ret_ev).code, 10);
+                ret_unique = EEG.EVENTLIST.eventinfo(ret_ev-1).code;
+                %assert(ismember(ret_val, 1:3)); assert(ismember(ret_unique, 1:96));
+        
+                %Figure out matching relationship
+                %same image = 2; same valence = 1; different valence = 0
+                %negative numbers indicate trial was rejected for artifact
+                if enc_val == ret_val
+                    if enc_unique == ret_unique
+                        match_ids(i, j) = 3;
+                    else
+                        match_ids(i, j) = 2;
+                    end
+                else
+                    match_ids(i, j) = 1;
+                end
+                if any(enc_ep == rej_ep | ret_ep == rej_ep)
+                    match_ids(i, j) = match_ids(i, j) * -1;
+                end
+    
+            end
+    end
+
+end

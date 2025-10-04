@@ -32,7 +32,7 @@ EEG = pop_loadset('filename', [sub_id '_preart.set'], 'filepath', fullfile(main_
 
 %Set bad channels to 9 to make visualization easier
 if strcmp(sub_id, '03_EmoRecap2')
-    EEG.data(22, :, :) = 0;
+    EEG.data([1, 10, 22], :, :) = 0;
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
 elseif strcmp(sub_id, '22_EmoRecap2')
     EEG.data([10, 14], :, :) = 0;

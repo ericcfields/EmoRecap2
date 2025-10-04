@@ -1,15 +1,12 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 19 August 2025
+%VERSION DATE: 3 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
 %of the 3-clause BSD license:
 %https://opensource.org/licenses/BSD-3-Clause
-
-%This script performs the following processing steps according to
-%parameters given in EmoRecap2_preproc_params.m
 
 
 %clear the workspace and close all figures/windows
@@ -171,7 +168,6 @@ for i = 1:length(sub_ids)
         if sum(ec_counts(230:234, 2)) ~= 288
             warning('Event code counts for retrieval vividness responses are not correct.');
         end
-        
     
     end
     
@@ -312,5 +308,5 @@ for i = 1:length(sub_ids)
 
 end
 
-%% 
-eeglab redraw; erplab redraw;
+eeglab redraw; 
+erplab redraw;

@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 23 September 2025
+%Version Date: 3 October 2025
 
 
 %% SET-UP
@@ -10,21 +10,21 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-% sub_ids = {'21_EmoRecap2'};
-sub_ids = {'01_EmoRecap2', '02_EmoRecap2', '03_EmoRecap2', '04_EmoRecap2', ...
-           '05_EmoRecap2', '06_EmoRecap2', '07_EmoRecap2', '08_EmoRecap2', ...
-           '09_EmoRecap2', '10_EmoRecap2', '12_EmoRecap2', '13_EmoRecap2', ...
-           '14_EmoRecap2', '16_EmoRecap2', '17_EmoRecap2', '18_EmoRecap2', ... 
-           '19_EmoRecap2', '20_EmoRecap2', '21_EmoRecap2', '24_EmoRecap2'};
+% sub_ids = {'20_EmoRecap2', '21_EmoRecap2'};
+data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
+sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
 
 lp_filt_cutoff = 30;
 sampling_rate = 128;
 n_time_pts = 269;
 
-%Pre-allocate arrays
-M_id = NaN(n_time_pts, n_time_pts, length(sub_ids));
-M_val_match = NaN(n_time_pts, n_time_pts, length(sub_ids));
-M_val_diff = NaN(n_time_pts, n_time_pts, length(sub_ids));
+%Pre-allocate
+sGND = struct;
+sGND.indiv_subnames = sub_ids;
+sGND.time_pts = NaN(1, n_time_pts);
+sGND.M_id = NaN(n_time_pts, n_time_pts, length(sub_ids));
+sGND.M_val_match = NaN(n_time_pts, n_time_pts, length(sub_ids));
+sGND.M_val_diff = NaN(n_time_pts, n_time_pts, length(sub_ids));
 
 
 %% LOOP THROUGH SUBECTS
@@ -111,15 +111,21 @@ for s = 1:length(sub_ids)
         end
     end
     
-    %%%%% CALCULATE AVERAGES %%%%%
+    %%%%% UPDATE STRUCT %%%%%
+
+    if s == 1
+        sGND.time_pts = EEG.times;
+    else
+        assert(isequal(sGND.time_pts, EEG.times));
+    end
     
     %Average over subsets of trials for each time point
-    for t1 = 1:size(EEG.data, 2)
-        for t2 = 1:size(EEG.data, 2)
+    for t1 = 1:n_time_pts
+        for t2 = 1:n_time_pts
             sim_subset = squeeze(sim_vals(:, :, t1, t2));
-            M_id(t1, t2, s) = mean(sim_subset(match_ids==2));
-            M_val_match(t1, t2, s) = mean(sim_subset(match_ids==1));
-            M_val_diff(t1, t2, s) = mean(sim_subset(match_ids==0));
+            sGND.M_id(t1, t2, s) = mean(sim_subset(match_ids==2));
+            sGND.M_val_match(t1, t2, s) = mean(sim_subset(match_ids==1));
+            sGND.M_val_diff(t1, t2, s) = mean(sim_subset(match_ids==0));
         end
     end
 
@@ -129,6 +135,6 @@ toc;
 %% SAVE RESULTS
 
 clear('sim_vals');
-save(fullfile(main_dir, 'stats', 'sim_results.mat'));
+save(fullfile(main_dir, 'stats', 'similarity_results.mat'), 'sGND');
 
 eeglab redraw;

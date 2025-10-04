@@ -23,11 +23,11 @@ EEGchans = 1:(num_chans-2);
 art_chan_low_pass = 15;
 
 %Independent components to remove from data (if nonre, ICrej = false)
-ICrej = [1, 2, 3, 8];
+ICrej = [1, 2, 3, 7];
 blink_corr = true; %true if one or more rejected ICs represent blinks
 
 %Electrodes to interpolate
-interpolate_electrodes = {'CP4', 'FP1'};
+interpolate_electrodes = {'CP4', 'FT11', 'FP1'};
 
 %Time window in which to detect artifacts for each epoch
 rej_window = [-200, 1800]; %must be smaller than or equal to epoch specified in preprocessing file.
@@ -55,7 +55,7 @@ ppa_chans = 1:num_chans;
 
 %Step-based drift detection
 %Flag 5
-drift_thresh     = 40;
+drift_thresh     = 35;
 drift_windowsize = 1000;
 drift_windowstep = 50;
 drift_chans = 1:num_chans;

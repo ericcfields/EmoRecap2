@@ -15,7 +15,7 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-% sub_ids = {'07_EmoRecap2', '12_EmoRecap2'};
+% sub_ids = {'21_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
 sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
 
@@ -25,7 +25,7 @@ sampling_rate = 128;
 n_time_pts = 269;
 
 %Save results as
-output_file = fullfile(main_dir, 'stats', 'similarity_results_LDdiff2FI.mat');
+output_file = fullfile(main_dir, 'stats', 'similarity_results_LD2FI_alpha.mat');
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -63,6 +63,13 @@ for s = 1:length(sub_ids)
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
     assert(size(EEG.data, 2) == n_time_pts);
 
+    %Get alpha power
+    EEG = get_tf_eeg(EEG, 8:12, 5, [min(EEG.times), max(EEG.times)], false);
+    tf_bsln = mean(EEG.tf.power(:, (EEG.times<0), :, :), 2);
+    EEG.tf.db = 10 * log10(EEG.tf.power ./ tf_bsln);
+    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+
+
     %%%%% CALCULATE SIMILARITIES %%%%%
 
     %Find encoding and retrieval epochs and matching relationships
@@ -82,13 +89,27 @@ for s = 1:length(sub_ids)
     sim_vals = NaN(n_enc_trials, n_ret_trials, n_time_pts, n_time_pts, 'single');
     for i = 1:length(enc_FI_ep)
         for j = 1:length(ret_LD_ep)
+
+            %Get epoch numbers
             enc_ep = enc_FI_ep(i);
             ret_ep = ret_LD_ep(j);
-            enc_data = EEG.data(1:30, :, enc_ep);
+
+            %ret LD to enc FI similarity
+            % enc_data = EEG.data(1:30, :, enc_ep);
             % ret_data = EEG.data(1:30, :, ret_ep);
-            assert(EEG.epoch(enc_ep-1).eventbini(1) == EEG.epoch(enc_ep).eventbini(1) - 3)
-            ret_data = EEG.data(1:30, :, ret_ep) - EEG.data(1:30, :, enc_ep-1);
+
+            %(ret LD - enc LD) to FI similarity
+            % enc_data = EEG.data(1:30, :, enc_ep);
+            % assert(EEG.epoch(enc_ep-1).eventbini(1) == EEG.epoch(enc_ep).eventbini(1) - 3)
+            % ret_data = EEG.data(1:30, :, ret_ep) - EEG.data(1:30, :, enc_ep-1);
+
+            %alpha power: ret LD to enc FI similarity
+            enc_data = mean(EEG.tf.db(1:30, :, enc_ep, :), 4);
+            ret_data = mean(EEG.tf.db(1:30, :, ret_ep, :), 4);
+
+            %Calculate simiarlity
             sim_vals(i, j, :, :) = corr(enc_data, ret_data);
+
         end
     end
     

@@ -8,17 +8,17 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-load(fullfile(main_dir, 'stats', 'similarity_results_LD2FI.mat'));
+load(fullfile(main_dir, 'stats', 'similarity_results_LD2FI_alpha.mat'));
 
 
 %% PLOT
 
 close all;
 
-s = 17; %1:length(sGND.indiv_subnames);
+s = 1:length(sGND.indiv_subnames);
 
 %Heatmap properties
-color_limits = [-0.3, 0.3];
+color_limits = [-0.1, 0.1];
 color_map = turbo;
 
 figure;

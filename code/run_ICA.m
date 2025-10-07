@@ -2,7 +2,7 @@
 %weights
 %
 %Author: Eric Fields
-%Version Date: 24 February 2025
+%Version Date: 7 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -19,6 +19,9 @@ main_dir = EmoRecap2_main_dir();
 %Update paths
 cd(main_dir);
 addpath(fullfile(main_dir, 'code'));
+
+%Get pre-processing parameters
+EmoRecap2_preproc_params;
 
 %Find subjects with pre-ICA rejection but no ICA weights
 sub_ids = get_subset('bad_epochs', 'ICA', main_dir);
@@ -40,8 +43,10 @@ for i = 1:length(sub_ids)
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, 0);
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.subject '_ICAtrain'], 'gui', 'off');
     
-    %Check that data is epoch mean baselined
-    assert(abs(mean(EEG.data(:))) < 0.1);
+    %Re-epoch (to remove time included as a pad for time frequency
+    %analysis) and baseline by the mean of the entire epoch
+    EEG = pop_epochbin(EEG, ica_time_window, 'all');
+    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
     
     %Load bad epochs
     bad_epochs = logical(readmatrix(fullfile(main_dir, 'ICA', [sub_id '_bad_epochs.csv'])));

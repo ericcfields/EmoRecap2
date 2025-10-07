@@ -1,7 +1,7 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 3 October 2025
+%VERSION DATE: 7 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -256,8 +256,8 @@ for i = 1:length(sub_ids)
                          'IndexEL', 1, 'SendEL2', 'EEG&Text', 'Voutput', 'EEG');
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_bins'], 'gui', 'off');
 
-    %Epoch the data; use the mean of the full epoch as the baseline (for ICA)
-    EEG = pop_epochbin(EEG, epoch_time, 'all');
+    %Epoch the data; do not baseline at this point
+    EEG = pop_epochbin( EEG , epoch_time,  'none');
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_be'], 'gui', 'off');
     
     %Check bin counts

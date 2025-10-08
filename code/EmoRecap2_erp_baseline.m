@@ -1,0 +1,44 @@
+%Apply baselining for EmoRecap2 ERPs
+%For encoding full images, use the period before the line drawing as the
+%baseline; otherwise baseline normally
+%
+%Author: Eric Fields
+%Version Date: 8 October 2025
+
+function EEG = EmoRecap2_erp_baseline(EEG, bsln_window)
+
+    %Re-baseline data to the mean of the entire epoch
+    EEG = pop_rmbase(EEG, []);
+    assert(max(mean(EEG.data, 2), [], 'all') < 1e-4);
+
+    %Add epoch means back to data
+    EEG.data = EEG.data + EEG.epoch_means;
+
+    %Get sample indices for the baseline period
+    [~, start_sample] = min(abs(EEG.times - bsln_window(1)));
+    [~, end_sample]   = min(abs(EEG.times - bsln_window(2)));
+
+    for ep = 1:length(EEG.epoch)
+
+        %Get epoch type
+        tl_idx = cell2mat(EEG.epoch(ep).eventlatency) == 0;
+        bins = EEG.epoch(ep).eventbini{tl_idx};
+        bin = bins(1);
+
+        %Calculate mean of the baseline period
+        if ismember(bin, 4:6)
+            prev_tl_idx = cell2mat(EEG.epoch(ep-1).eventlatency) == 0;
+            prev_bins = EEG.epoch(ep-1).eventbini{prev_tl_idx};
+            prev_bin = prev_bins(1);
+            assert(ismember(prev_bin, 1:3));
+            M_bsln = mean(EEG.data(:, start_sample:end_sample, ep-1), 2);
+        else
+            M_bsln = mean(EEG.data(:, start_sample:end_sample, ep), 2);
+        end
+
+        %Subtract baseline
+        EEG.data(:, :, ep) = EEG.data(:, :, ep) - M_bsln;
+
+    end
+
+end

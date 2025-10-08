@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 4 October 2025
+%Version Date: 8 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -64,9 +64,7 @@ for s = 1:length(sub_ids)
     assert(size(EEG.data, 2) == n_time_pts);
 
     %Get alpha power
-    EEG = get_tf_eeg(EEG, 8:12, 5, [min(EEG.times), max(EEG.times)], false);
-    tf_bsln = mean(EEG.tf.power(:, (EEG.times<0), :, :), 2);
-    EEG.tf.db = 10 * log10(EEG.tf.power ./ tf_bsln);
+    EEG = get_tf_eeg(EEG, 8:12, 5, [], false, [-500, -200]);
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
 
 

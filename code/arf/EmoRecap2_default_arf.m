@@ -1,7 +1,7 @@
 %Artifact rejection script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 24 February 2025
+%VERSION DATE: 8 October 2025
 
 %Copyright (c) 2024, Eric Fields
 %All rights reserved.
@@ -22,7 +22,7 @@ num_chans = length(EEG.chanlocs);
 EEGchans = 1:(num_chans-2);
 art_chan_low_pass = 15;
 
-%Independent components to remove from data (if nonre, ICrej = false)
+%Independent components to remove from data (if none, ICrej = false)
 ICrej = [];
 blink_corr = false; %true if one or more rejected ICs represent blinks
 
@@ -30,7 +30,7 @@ blink_corr = false; %true if one or more rejected ICs represent blinks
 interpolate_electrodes = {};
 
 %Time window in which to detect artifacts for each epoch
-rej_window = [-200, 1800]; %must be smaller than or equal to epoch specified in preprocessing file.
+rej_window = [-500, 1800]; %must be smaller than or equal to epoch specified in preprocessing file.
 
 %Blink detection
 %(Implemented as peak to peak amplitude on a filtered version of VEOG not corrected by ICA)
@@ -136,9 +136,6 @@ EEG = pop_eegchanoperator(EEG, {blink_syntax}, 'ErrorMsg', 'popup', 'Warning', '
 EEG = pop_basicfilter(EEG, blink_chan, 'Cutoff',  art_chan_low_pass, 'Design', 'butter', 'Filter', 'lowpass', 'Order',  2);
 [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
 
-%Check that data is epoch mean baselined
-assert(abs(mean(EEG.data(:))) < 0.1);
-
 %Create and output table with IC label classifications
 iclabel_table = array2table(EEG.etc.ic_classification.ICLabel.classifications, 'VariableNames', EEG.etc.ic_classification.ICLabel.classes);
 iclabel_table = addvars(iclabel_table, (1:size(EEG.etc.ic_classification.ICLabel.classifications, 1))', 'Before', 'Brain');
@@ -149,9 +146,14 @@ iclabel_table{ICrej, 'remove'} = 1;
 writetable(iclabel_table, fullfile(main_dir, 'ICA', [sub_id '_ICLabel_classifications.csv']));
 
 %Check if ICLabel thinks any rejected ICs might be brain activity
-if (max(EEG.etc.ic_classification.ICLabel.classifications(ICrej, 1)) > 0.05) && ~batch_proc
+if ~isempty(ICrej) && (max(EEG.etc.ic_classification.ICLabel.classifications(ICrej, 1)) > 0.05) && ~batch_proc
     warndlg('ICLabel thinks some of the ICs you are removing from the data have a greater than 5% probability of reflecting brain activity.');
 end
+
+%Check that data is epoch by the mean of the ICA window
+[~, ica_wind_start_sample] = min(abs(EEG.times - ICA_time_window(1)));
+[~, ica_wind_end_sample] = min(abs(EEG.times - ICA_time_window(2)));
+assert(max(mean(EEG.data(1:end-1, ica_wind_start_sample:ica_wind_end_sample, :), 2), [], 'all') < 1e-4);
 
 %Remove ICs
 if ~isempty(ICrej)
@@ -171,8 +173,11 @@ if ~isempty(interpolate_electrodes)
 end
 
 %Pre-stimulus baseline correct
-EEG = pop_rmbase(EEG, baseline_time);
+EEG = EmoRecap2_erp_baseline(EEG, erp_baseline_time);
 [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_bsln'], 'gui', 'off');
+
+%Calculate baselined decibel values for time frequency data
+%TO DO
 
 %Prepare variables for filter thresholds table
 clearvars -global outmwppth; clearvars -global outstepth; clearvars -global thresholds;

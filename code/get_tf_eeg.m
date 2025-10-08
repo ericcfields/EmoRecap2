@@ -8,7 +8,11 @@
 %                  all time points}
 % report_phase   - boolean specifying whether to return phase information;
 %                  excluding phase can help when datasets are too large
-%                  {default: true}
+%                  {default: false}
+% db_bsln        - array giving the start time and end time of the baseline
+%                  window to use for decibel calculation if false, decibel
+%                  is not calculated; if empty, the entire time window is used
+%                  {default: db is not calculated}
 %
 %OUTPUT
 % EEG            - EEGLAB EEG struct with tf subfield added
@@ -17,16 +21,21 @@
 % EEG = get_tf_eeg(EEG, 8:12, 5);
 %
 %Author: Eric Fields
-%Version Date: 18 May 2024
+%Version Date: 8 October 2025
 
 
-function EEG = get_tf_eeg(EEG, frequencies, wavelet_width, time_wind, report_phase)
+function EEG = get_tf_eeg(EEG, frequencies, wavelet_width, time_wind, report_phase, db_bsln)
     
-    if nargin < 4
+    if nargin < 4 || isempty(time_wind)
         time_wind = [EEG.times(1) EEG.times(end)];
     end
     if nargin < 5
-        report_phase = true;
+        report_phase = false;
+    end
+    if nargin < 6
+        db_bsln = false;
+    elseif isempty(db_bsln)
+        db_bsln = [min(EEG.times), max(EEG.times)];
     end
     
     %Determine wavelet lengths based on minimum frenquency and width
@@ -81,10 +90,22 @@ function EEG = get_tf_eeg(EEG, frequencies, wavelet_width, time_wind, report_pha
         end
         
     end
+
+    %Calculate decibel with given baseline if requested
+    if db_bsln
+        EEG.tf.baseline = db_bsln;
+        [~, start_sample] = min(abs(EEG.times - db_bsln(1)));
+        [~, end_sample] = min(abs(EEG.times - db_bsln(2)));
+        tf_bsln = mean(EEG.tf.power(:, start_sample:end_sample, :, :), 2);
+        EEG.tf.db = 10 * log10(EEG.tf.power ./ tf_bsln);
+    else
+        EEG.tf.baseline = [];
+        EEG.tf.db = [];
+    end
     
     %Add to EEG history
-    hist_command = sprintf('EEG = get_tf_eeg(EEG, [%s], %d, %d);', ...
-                            num2str(frequencies), wavelet_width, report_phase);
+    hist_command = sprintf('EEG = get_tf_eeg(EEG, [%s], %d, %d, [%s]);', ...
+                            num2str(frequencies), wavelet_width, report_phase, num2str(db_bsln));
     EEG = eeg_hist(EEG, hist_command);
     
 end

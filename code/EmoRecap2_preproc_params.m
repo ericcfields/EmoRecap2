@@ -1,7 +1,7 @@
 %Processing parameters for EmoRecap2
 %
 %Author: Eric Fields
-%Version Date: 7 October 2025
+%Version Date: 8 October 2025
 
 %Copyright (c) 2024, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -45,9 +45,8 @@ low_pass  = false;
 
 %Epoch information
 epoch_time        = [-2000, 3350];
-ICA_time_window   = [-200, 1850];
+ICA_time_window   = [-250, 1850];
 erp_baseline_time = [-200 -1];
-tf_baseline_time  = [-500, -200];
 
 %Bin descriptor file
 bin_desc_file = fullfile(main_dir, 'code', 'EmoRecap2_bin_desc.txt');

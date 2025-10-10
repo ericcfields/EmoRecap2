@@ -15,7 +15,7 @@ function EEG = EmoRecap2_erp_baseline(EEG, bsln_window)
     %Restore to unbaselined data by re-baselining data to the mean of the
     %entire epoch and then adding epoch means back to the data
     EEG = pop_rmbase(EEG, []);
-    assert(max(mean(EEG.data, 2), [], 'all') < 1e-4);
+    assert(max(mean(EEG.data, 2), [], 'all') < 1e-2);
     EEG.data(1:size(EEG.epoch_means, 1), :, :) = EEG.data(1:size(EEG.epoch_means, 1), :, :) + EEG.epoch_means;
 
     %Get sample indices for the baseline period

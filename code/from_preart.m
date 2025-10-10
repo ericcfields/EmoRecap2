@@ -88,15 +88,20 @@ for i = 1:length(sub_ids)
 
     %Open or run arf script
     sub_arf = fullfile(main_dir, 'code', 'arf', sprintf('arf_%s.m', sub_id));
-    if batch_proc
-        run(sub_arf)
-    else
-        if ~exist(sub_arf, 'file')
-            fprintf('\nSubject arf script doesn''t exist, so I will create one.\n\n');
-            copyfile(default_arf, sub_arf);
-        end
-        edit(sub_arf);
-    end
+    % if batch_proc
+    %     run(sub_arf)
+    % else
+    %     if ~exist(sub_arf, 'file')
+    %         fprintf('\nSubject arf script doesn''t exist, so I will create one.\n\n');
+    %         copyfile(default_arf, sub_arf);
+    %     end
+    %     edit(sub_arf);
+    % end
+
+    %Open old arf script
+    old_arf = fullfile(main_dir, 'code', 'arf', 'old', sprintf('arf_%s_old.m', sub_id));
+    copyfile(old_arf, sub_arf);
+    edit(sub_arf);
     
 end
 

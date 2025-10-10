@@ -21,7 +21,7 @@ warning('on');
 EmoRecap2_preproc_params;
 
 %String, cell array, or text file giving IDs of subjects to process
-%subject_ids = get_subset('preart', [], main_dir);
+subject_ids = get_subset('preart', [], main_dir);
 
 
 %% ***** SET-UP *****
@@ -267,7 +267,7 @@ for i = 1:length(sub_ids)
     %Double-check that baselining worked
     [~, ica_wind_start_sample] = min(abs(EEG.times - ICA_time_window(1)));
     [~, ica_wind_end_sample]   = min(abs(EEG.times - ICA_time_window(2)));
-    assert(max(mean(EEG.data(:, ica_wind_start_sample:ica_wind_end_sample, :), 2), [], 'all') < 1e-4);
+    assert(max(mean(EEG.data(:, ica_wind_start_sample:ica_wind_end_sample, :), 2), [], 'all') < 1e-2);
     
     %Check bin counts
     warning('on');

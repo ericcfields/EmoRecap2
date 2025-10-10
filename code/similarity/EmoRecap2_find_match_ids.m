@@ -2,7 +2,7 @@
 %relationship for every combination of encoding and retrieval epoch
 %
 %Author: Eric Fields
-%Version Date: 4 October 2025
+%Version Date: 10 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -12,7 +12,10 @@
 function [enc_FI_ep, ret_LD_ep, match_ids] = EmoRecap2_find_match_ids(EEG)
 
     %Find encoding and retrieval epochs
-    ep_bins = cellfun(@(x) x(1), {EEG.event.bini});
+    ep_bins = NaN(1, length(EEG.epoch));
+    for ep = 1:length(EEG.epoch)
+        ep_bins(ep) = get_epoch_first_bin(EEG, ep);
+    end
     enc_FI_ep = find(ismember(ep_bins, 4:6));
     ret_LD_ep = find(ismember(ep_bins, 7:9));
     

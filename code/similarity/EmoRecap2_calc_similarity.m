@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 8 October 2025
+%Version Date: 10 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -15,17 +15,27 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-% sub_ids = {'21_EmoRecap2'};
-data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
-sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
+similarity_type = 'LDdiff2FI';
 
-%Analysis parameters
+sub_ids = {'21_EmoRecap2'};
+% data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
+% sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
+
+%Filtering and sampling parameters
 lp_filt_cutoff = 30;
 sampling_rate = 128;
-n_time_pts = 269;
+
+%Time window for analysis
+if strcmp(similarity_type, 'LD2FI_alpha')
+    similarity_time_window = [-500, 1850];
+    n_time_pts = 302;
+else
+    similarity_time_window = [-200, 1850];
+    n_time_pts = 264;
+end
 
 %Save results as
-output_file = fullfile(main_dir, 'stats', 'similarity_results_LD2FI_alpha.mat');
+output_file = false; %fullfile(main_dir, 'stats', sprintf('similarity_results_%s.mat', similarity_type));
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -61,12 +71,17 @@ for s = 1:length(sub_ids)
     EEG = pop_resample(EEG, sampling_rate);
     EEG.setname = strrep(EEG.setname, ' resampled', '_dsmpl');
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-    assert(size(EEG.data, 2) == n_time_pts);
+    
+    %Get indices for analysis time window
+    [~, start_time_idx] = min(abs(EEG.times - similarity_time_window(1)));
+    [~, end_time_idx]   = min(abs(EEG.times - similarity_time_window(2)));
+    assert(n_time_pts == end_time_idx - start_time_idx + 1);
 
     %Get alpha power
-    EEG = get_tf_eeg(EEG, 8:12, 5, [], false, [-500, -200]);
-    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-
+    if strcmp(similarity_type, 'LD2FI_alpha')
+        EEG = get_tf_eeg(EEG, 8:12, 5, [], false, [-500, -200]);
+        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+    end
 
     %%%%% CALCULATE SIMILARITIES %%%%%
 
@@ -92,18 +107,23 @@ for s = 1:length(sub_ids)
             enc_ep = enc_FI_ep(i);
             ret_ep = ret_LD_ep(j);
 
-            %ret LD to enc FI similarity
-            % enc_data = EEG.data(1:30, :, enc_ep);
-            % ret_data = EEG.data(1:30, :, ret_ep);
-
-            %(ret LD - enc LD) to FI similarity
-            % enc_data = EEG.data(1:30, :, enc_ep);
-            % assert(EEG.epoch(enc_ep-1).eventbini(1) == EEG.epoch(enc_ep).eventbini(1) - 3)
-            % ret_data = EEG.data(1:30, :, ret_ep) - EEG.data(1:30, :, enc_ep-1);
-
-            %alpha power: ret LD to enc FI similarity
-            enc_data = mean(EEG.tf.db(1:30, :, enc_ep, :), 4);
-            ret_data = mean(EEG.tf.db(1:30, :, ret_ep, :), 4);
+            %Find encoding and retrieval data based on similarity type
+            if strcmp(similarity_type, 'LD2FI')
+                %ret LD to enc FI similarity
+                enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
+                ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep);
+            elseif strcmp(similarity_type, 'LDdiff2FI')
+                %(ret LD - enc LD) to FI similarity
+                enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
+                assert(get_epoch_first_bin(EEG, enc_ep-1) == get_epoch_first_bin(EEG, enc_ep) - 3)
+                ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep) - EEG.data(1:30, start_time_idx:end_time_idx, enc_ep-1);
+            elseif strcmp(similarity_type, 'LD2FI_alpha')
+                %alpha power: ret LD to enc FI similarity
+                enc_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), 4);
+                ret_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), 4);
+            else
+                error('Uknown similarity type');
+            end
 
             %Calculate simiarlity
             sim_vals(i, j, :, :) = corr(enc_data, ret_data);
@@ -114,9 +134,9 @@ for s = 1:length(sub_ids)
     %%%%% UPDATE STRUCT %%%%%
 
     if s == 1
-        sGND.time_pts = EEG.times;
+        sGND.time_pts = EEG.times(start_time_idx:end_time_idx);
     else
-        assert(isequal(sGND.time_pts, EEG.times));
+        assert(isequal(sGND.time_pts, EEG.times(start_time_idx:end_time_idx)));
     end
     
     %Average over subsets of trials for each time point

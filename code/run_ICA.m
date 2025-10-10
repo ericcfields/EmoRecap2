@@ -1,8 +1,8 @@
-%Run ICA for all subjects with pre-ICA rejection information but not ICA
+%Run ICA for all subjects with pre-ICA rejection information but no ICA
 %weights
 %
 %Author: Eric Fields
-%Version Date: 7 October 2025
+%Version Date: 10 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -45,7 +45,7 @@ for i = 1:length(sub_ids)
     
     %Re-epoch (to remove time included as a pad for time frequency
     %analysis) and baseline by the mean of the entire epoch
-    EEG = pop_epochbin(EEG, ica_time_window, 'all');
+    EEG = pop_epochbin(EEG, ICA_time_window, 'all');
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
     
     %Load bad epochs
@@ -96,6 +96,11 @@ for i = 1:length(sub_ids)
     EEG = pop_iclabel(EEG, 'default');
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
 
+    %Save pre-artifact rejection EEGset
+    EEG = eeg_checkset(EEG);
+    EEG = pop_saveset(EEG, 'filename', [sub_id '_preart.set'], 'filepath', fullfile(main_dir, 'EEGsets'));
+    [ALLEEG, EEG] = eeg_store(ALLEEG, EEG, CURRENTSET);
+
     %Create an output table with IC label classifications
     iclabel_table = array2table(EEG.etc.ic_classification.ICLabel.classifications, 'VariableNames', EEG.etc.ic_classification.ICLabel.classes);
     iclabel_table = addvars(iclabel_table, (1:size(EEG.etc.ic_classification.ICLabel.classifications, 1))', 'Before', 'Brain');
@@ -103,11 +108,6 @@ for i = 1:length(sub_ids)
     iclabel_table = addvars(iclabel_table, NaN(size(EEG.etc.ic_classification.ICLabel.classifications, 1), 1), 'Before', 'Brain');
     iclabel_table = renamevars(iclabel_table, 'Var2', 'remove');
     writetable(iclabel_table, fullfile(main_dir, 'ICA', [sub_id '_ICLabel_classifications.csv']));
-
-    %Save pre-artifact rejection EEGset
-    EEG = eeg_checkset(EEG);
-    EEG = pop_saveset(EEG, 'filename', [sub_id '_preart.set'], 'filepath', fullfile(main_dir, 'EEGsets'));
-    [ALLEEG, EEG] = eeg_store(ALLEEG, EEG, CURRENTSET);
     
 end
 

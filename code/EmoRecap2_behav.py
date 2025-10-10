@@ -3,7 +3,7 @@
 Process behvavioral data for EmoRecap2
 
 Author: Eric Fields
-Version Date: 3 October 2025
+Version Date: 10 October 2025
 
 Copyright (c) 2025, Eric Fields
 This code is free and open source software made available under the terms of the 3-clause BSD license:
@@ -20,7 +20,7 @@ import pandas as pd
 pd.set_option('future.no_silent_downcasting', True)
 
 
-def SDT(hits, misses, fas, crs):
+def SDT(hits, misses, fas, crs, warn0=True):
     """ 
     Calculate several signal detection measures from number of hits, misses,
     false alarms, and correct rejections
@@ -44,19 +44,21 @@ def SDT(hits, misses, fas, crs):
     # Calculate hit_rate and avoid d' = Inf
     hit_rate = hits / (hits + misses)
     if hit_rate == 1:
-        print('WARNING: Hit rate = 1 and was replaced with 1 - 0.5/n')
+        if warn0:
+            print('WARNING: Hit rate = 1 and was replaced with 1 - 0.5/n')
         hit_rate = 1 - half_hit
     if hit_rate == 0:
-        print('WARNING: Hit rate = 0 and was replaced with 0.5/n')
+        if warn0:
+            print('WARNING: Hit rate = 0 and was replaced with 0.5/n')
         hit_rate = half_hit
  
     # Calculate false alarm rate and avoid d' = Inf
     fa_rate = fas / (fas + crs)
     if fa_rate == 1:
-        print('WARNING: FA rate = 1 and was replaced with 1 - 0.5/n')
+        #print('WARNING: FA rate = 1 and was replaced with 1 - 0.5/n')
         fa_rate = 1 - half_fa
     if fa_rate == 0:
-        print('WARNING: FA rate = 0 and was replaced with 0.5/n')
+        #print('WARNING: FA rate = 0 and was replaced with 0.5/n')
         fa_rate = half_fa
         
     #Calculate parametric measures: d', beta, c and Az
@@ -247,7 +249,7 @@ for sub_id in sub_ids:
         sub_data.loc[idx, 'FA_rate'] = FA / (FA + CR)
         
         #Calculate signal detection measures
-        sd_results = SDT(hits, misses, FA, CR)
+        sd_results = SDT(hits, misses, FA, CR, warn0=False)
         sub_data.loc[idx, 'dprime'] = sd_results['dprime']
         sub_data.loc[idx, 'Az'] = sd_results['Az']
         sub_data.loc[idx, 'beta'] = sd_results['beta']

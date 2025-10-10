@@ -1,7 +1,7 @@
 %Make ERP grand mean from usable subjects for EmoRecap2
 %
 %Author: Eric Fields
-%Version Date: 6 February 2025
+%Version Date: 10 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -17,7 +17,7 @@ clearvars; close all;
 main_dir = EmoRecap2_main_dir();
 
 %Usability status from data log to include in ERPs
-use_status = {'YES', 'PROBABLY', 'MAYBE'};
+use_status = {'YES', 'PROBABLY'};
 
 %Low pass filter to use for viewing
 lp_filt = 30;

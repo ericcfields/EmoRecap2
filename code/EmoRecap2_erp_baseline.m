@@ -3,16 +3,20 @@
 %baseline; otherwise baseline normally
 %
 %Author: Eric Fields
-%Version Date: 8 October 2025
+%Version Date: 10 October 2025
+
+%Copyright (c) 2025, Eric Fields
+%This code is free and open source software made available under the terms 
+%of the 3-clause BSD license:
+%https://opensource.org/licenses/BSD-3-Clause
 
 function EEG = EmoRecap2_erp_baseline(EEG, bsln_window)
 
-    %Re-baseline data to the mean of the entire epoch
+    %Restore to unbaselined data by re-baselining data to the mean of the
+    %entire epoch and then adding epoch means back to the data
     EEG = pop_rmbase(EEG, []);
     assert(max(mean(EEG.data, 2), [], 'all') < 1e-4);
-
-    %Add epoch means back to data
-    EEG.data = EEG.data + EEG.epoch_means;
+    EEG.data(1:size(EEG.epoch_means, 1), :, :) = EEG.data(1:size(EEG.epoch_means, 1), :, :) + EEG.epoch_means;
 
     %Get sample indices for the baseline period
     [~, start_sample] = min(abs(EEG.times - bsln_window(1)));

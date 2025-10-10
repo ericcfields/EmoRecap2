@@ -1,7 +1,7 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 8 October 2025
+%VERSION DATE: 10 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -196,7 +196,7 @@ for i = 1:length(sub_ids)
     excl_re_ref_num = find(ismember({EEG.chanlocs.labels}, excl_re_ref));
 
     %Re-reference
-    EEG = pop_reref(EEG, ref_chans_num,'exclude', excl_re_ref_num);
+    EEG = pop_reref(EEG, ref_chans_num, 'exclude', excl_re_ref_num);
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_ref'], 'gui', 'off');
     
     
@@ -246,10 +246,10 @@ for i = 1:length(sub_ids)
     try
         EEG = EmoRecap2_add_flags(EEG, main_dir);
     catch
-        warning('There was a problem adding the user flags.');
+        warning('There was a problem adding the memory flags.');
     end
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_elist'], 'gui', 'off');
-    EEG = pop_exporteegeventlist( EEG , 'Filename', fullfile(main_dir, 'belist', [sub_id '_eventlist.txt']));
+    EEG = pop_exporteegeventlist(EEG, 'Filename', fullfile(main_dir, 'belist', [sub_id '_eventlist.txt']));
     
     %Assign events to bins
     EEG  = pop_binlister(EEG, 'BDF', bin_desc_file, 'ExportEL', fullfile(main_dir, 'belist', [sub_id '_binlist.txt']), ...
@@ -257,17 +257,16 @@ for i = 1:length(sub_ids)
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_bins'], 'gui', 'off');
 
     %Epoch the data; do not baseline at this point
-    EEG = pop_epochbin( EEG , epoch_time,  'none');
+    EEG = pop_epochbin(EEG, epoch_time, 'none');
     [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_be'], 'gui', 'off');
 
     %Save epoch means, then baseline by the mean of the window used for ICA
     EEG.epoch_means = mean(EEG.data, 2);
     EEG = pop_rmbase(EEG, ICA_time_window);
     [ALLEEG, EEG] = eeg_store(ALLEEG, EEG, CURRENTSET);
-
     %Double-check that baselining worked
     [~, ica_wind_start_sample] = min(abs(EEG.times - ICA_time_window(1)));
-    [~, ica_wind_end_sample] = min(abs(EEG.times - ICA_time_window(2)));
+    [~, ica_wind_end_sample]   = min(abs(EEG.times - ICA_time_window(2)));
     assert(max(mean(EEG.data(:, ica_wind_start_sample:ica_wind_end_sample, :), 2), [], 'all') < 1e-4);
     
     %Check bin counts

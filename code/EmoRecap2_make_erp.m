@@ -6,7 +6,7 @@
 %postart EEGset, and creates ERPs from this set.
 %
 %Author: Eric Fields
-%Version Date: 19 August 2025
+%Version Date: 10 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -67,7 +67,7 @@ end
 
 %Save ERP
 if batch_proc
-    erp_overwrite_warn = 'off'; %#ok<UNRCH>
+    erp_overwrite_warn = 'off';
 else
     erp_overwrite_warn = 'on';
 end

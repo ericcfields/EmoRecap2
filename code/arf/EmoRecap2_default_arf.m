@@ -1,10 +1,9 @@
 %Artifact rejection script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 8 October 2025
+%VERSION DATE: 10 October 2025
 
-%Copyright (c) 2024, Eric Fields
-%All rights reserved.
+%Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
 %of the 3-clause BSD license:
 %https://opensource.org/licenses/BSD-3-Clause
@@ -17,6 +16,7 @@
 %**************************************************************************
 
 %Some parameters
+main_dir = EmoRecap2_main_dir();
 EmoRecap2_preproc_params;
 num_chans = length(EEG.chanlocs);
 EEGchans = 1:(num_chans-2);
@@ -35,6 +35,7 @@ rej_window = [-500, 1800]; %must be smaller than or equal to epoch specified in 
 %Blink detection
 %(Implemented as peak to peak amplitude on a filtered version of VEOG not corrected by ICA)
 %Flag 2
+blink_detection_chan = 'VEOG';
 blink_thresh     = 75;
 blink_windowsize = 200;
 blink_windowstep = 25;
@@ -48,7 +49,7 @@ step_chans = 1:num_chans;
 
 %Peak to peak amplitude for all channels
 %Flag 4
-ppa_thresh       = 250;
+ppa_thresh       = 300;
 ppa_windowsize   = 200;
 ppa_windowstep   = 25;
 ppa_chans = 1:num_chans;
@@ -91,14 +92,6 @@ if strfind(EEG.setname, 'ar')
 end
 
 %Set some variables if not previously set
-if ~exist('main_dir', 'var')
-    arffile_path = mfilename('fullpath');
-    if strfind(arffile_path, [filesep 'arf' filesep]) %#ok<STRIFCND>
-        main_dir = arffile_path(1:strfind(arffile_path, [filesep 'arf' filesep]));
-    else
-        main_dir = input('\nData directory:  ', 's');
-    end
-end
 if ~exist('sub_id','var')
     if ~isempty(EEG.subject)
         sub_id = EEG.subject;
@@ -115,28 +108,28 @@ cd(main_dir);
 addpath('code');
 addpath(fullfile('code', 'arf'));
 
+%Create new ar EEGset
+[ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_ar'], 'gui', 'off');
 
-%% ***** ARTIFACT DETECTION *****
+
+%% ***** ARTIFACT CORRECTION: ICA & INTERPOLATION *****
 
 %Check for ICA weights
 if isempty(EEG.icaweights) && ~isempty(ICrej)
     errordlg('EEGset does not have ICA weights!');
 end
 
-%Create new ar EEGset
-[ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_ar'], 'gui', 'off');
-
-%Create blink channel
+%Create blink channel (before ICA correction)
 if strfind(EEG.setname, 'ICA')
     warndlg('Blink channel calculated from ICA corrected data. Detection of blinks during stimulus presentation may not be accurate.')
 end
 blink_chan = num_chans + 1;
-blink_syntax = sprintf('ch%d = ch%d label blink', blink_chan, find(strcmp({EEG.chanlocs.labels}, 'VEOG')));
+blink_syntax = sprintf('ch%d = ch%d label blink', blink_chan, find(strcmp({EEG.chanlocs.labels}, blink_detection_chan)));
 EEG = pop_eegchanoperator(EEG, {blink_syntax}, 'ErrorMsg', 'popup', 'Warning', 'off');
 EEG = pop_basicfilter(EEG, blink_chan, 'Cutoff',  art_chan_low_pass, 'Design', 'butter', 'Filter', 'lowpass', 'Order',  2);
 [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
 
-%Create and output table with IC label classifications
+%Create/update output table with IC label classifications
 iclabel_table = array2table(EEG.etc.ic_classification.ICLabel.classifications, 'VariableNames', EEG.etc.ic_classification.ICLabel.classes);
 iclabel_table = addvars(iclabel_table, (1:size(EEG.etc.ic_classification.ICLabel.classifications, 1))', 'Before', 'Brain');
 iclabel_table = renamevars(iclabel_table, 'Var1', 'IC');
@@ -150,7 +143,7 @@ if ~isempty(ICrej) && (max(EEG.etc.ic_classification.ICLabel.classifications(ICr
     warndlg('ICLabel thinks some of the ICs you are removing from the data have a greater than 5% probability of reflecting brain activity.');
 end
 
-%Check that data is epoch by the mean of the ICA window
+%Check that data is epoched by the mean of the ICA window
 [~, ica_wind_start_sample] = min(abs(EEG.times - ICA_time_window(1)));
 [~, ica_wind_end_sample] = min(abs(EEG.times - ICA_time_window(2)));
 assert(max(mean(EEG.data(1:end-1, ica_wind_start_sample:ica_wind_end_sample, :), 2), [], 'all') < 1e-4);
@@ -172,12 +165,12 @@ if ~isempty(interpolate_electrodes)
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
 end
 
+
+%% ***** ARTIFACT DETECTION *****
+
 %Pre-stimulus baseline correct
 EEG = EmoRecap2_erp_baseline(EEG, erp_baseline_time);
 [ALLEEG, EEG, CURRENTSET] = pop_newset(ALLEEG, EEG, CURRENTSET, 'setname', [EEG.setname '_bsln'], 'gui', 'off');
-
-%Calculate baselined decibel values for time frequency data
-%TO DO
 
 %Prepare variables for filter thresholds table
 clearvars -global outmwppth; clearvars -global outstepth; clearvars -global thresholds;
@@ -189,7 +182,7 @@ chanlabels = {EEG.chanlocs.labels};
 
 %Blink detection
 if blink_corr
-    blink_rej_window = [-50 200];
+    blink_rej_window = [-50 200]; %#ok<UNRCH>
 else
     blink_rej_window = rej_window;
 end
@@ -264,7 +257,7 @@ end
 %%% Should the current artifact marks be saved?
 if batch_proc
     %If we're batch processing, save artifact rejection and compute ERPs
-    save_rej = true; %#ok<UNRCH>
+    save_rej = true;
 else
     %If not batch processing:
     %Open window for visual inspection
@@ -279,7 +272,7 @@ else
     end
 end
 
-%%% Now we save set with artifact marks and flags (and computer ERPs if
+%%% Now we save set with artifact marks and flags (and compute ERPs if
 %%% requested) OR we delete the current set and go back to the preart set
 if save_rej
     %Save to disk

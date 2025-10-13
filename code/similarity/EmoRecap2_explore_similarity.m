@@ -18,7 +18,7 @@ close all;
 s = 1:length(sGND.indiv_subnames);
 
 %Heatmap properties
-color_limits = [-0.3, 0.3];
+color_limits = [-0.1, 0.1];
 color_map = turbo;
 
 figure;

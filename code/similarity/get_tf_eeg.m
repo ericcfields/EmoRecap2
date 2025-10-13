@@ -21,7 +21,7 @@
 % EEG = get_tf_eeg(EEG, 8:12, 5);
 %
 %Author: Eric Fields
-%Version Date: 8 October 2025
+%Version Date: 13 October 2025
 
 
 function EEG = get_tf_eeg(EEG, frequencies, wavelet_width, time_wind, report_phase, db_bsln)
@@ -63,11 +63,13 @@ function EEG = get_tf_eeg(EEG, frequencies, wavelet_width, time_wind, report_pha
         EEG.tf.phase = [];
     end
 
+    fprintf('Extracting Hz:');
+
     for fr = 1:n_freq
         
         %Get frequency
         frequency = frequencies(fr);
-        fprintf('Extracting %d Hz\n', frequency);
+        fprintf(' %d', frequency);
         
         %Create wavelet
         [wavelet, gauss_std] = make_morlet(frequency, wavelet_width, wavelet_length, EEG.srate);
@@ -91,12 +93,14 @@ function EEG = get_tf_eeg(EEG, frequencies, wavelet_width, time_wind, report_pha
         
     end
 
+    fprintf('\n');
+
     %Calculate decibel with given baseline if requested
     if db_bsln
         EEG.tf.baseline = db_bsln;
-        [~, start_sample] = min(abs(EEG.times - db_bsln(1)));
-        [~, end_sample] = min(abs(EEG.times - db_bsln(2)));
-        tf_bsln = mean(EEG.tf.power(:, start_sample:end_sample, :, :), 2);
+        [~, bsln_start] = min(abs(EEG.times - db_bsln(1)));
+        [~, bsln_end] = min(abs(EEG.times - db_bsln(2)));
+        tf_bsln = mean(EEG.tf.power(:, bsln_start:bsln_end, :, :), 2);
         EEG.tf.db = 10 * log10(EEG.tf.power ./ tf_bsln);
     else
         EEG.tf.baseline = [];

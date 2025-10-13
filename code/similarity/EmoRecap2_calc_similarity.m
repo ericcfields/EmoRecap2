@@ -15,11 +15,11 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-similarity_type = 'LDdiff2FI';
+similarity_type = 'LD2FI';
 
-sub_ids = {'21_EmoRecap2'};
-% data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
-% sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
+% sub_ids = {'07_EmoRecap2'};
+data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
+sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
 
 %Filtering and sampling parameters
 lp_filt_cutoff = 30;
@@ -34,8 +34,7 @@ else
     n_time_pts = 264;
 end
 
-%Save results as
-output_file = false; %fullfile(main_dir, 'stats', sprintf('similarity_results_%s.mat', similarity_type));
+save_results = true;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -61,27 +60,36 @@ for s = 1:length(sub_ids)
     %Load data
     EEG = pop_loadset('filename', [sub_id '_postart.set'], 'filepath', fullfile(main_dir, 'EEGsets'));
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG);
-    
-    %Low pass filter
-    EEG  = pop_basicfilter(EEG, 1:32, 'Cutoff', lp_filt_cutoff, 'Design', 'butter', 'Filter', 'lowpass', 'Order',  2, 'RemoveDC', 'off' );
-    EEG.setname = [EEG.setname '_LPfilt'];
-    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-    
-    %Downsample
-    EEG = pop_resample(EEG, sampling_rate);
-    EEG.setname = strrep(EEG.setname, ' resampled', '_dsmpl');
-    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-    
-    %Get indices for analysis time window
-    [~, start_time_idx] = min(abs(EEG.times - similarity_time_window(1)));
-    [~, end_time_idx]   = min(abs(EEG.times - similarity_time_window(2)));
-    assert(n_time_pts == end_time_idx - start_time_idx + 1);
 
     %Get alpha power
     if strcmp(similarity_type, 'LD2FI_alpha')
         EEG = get_tf_eeg(EEG, 8:12, 5, [], false, [-500, -200]);
         [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
     end
+    
+    %Low pass filter EEG
+    EEG  = pop_basicfilter(EEG, 1:32, 'Cutoff', lp_filt_cutoff, 'Design', 'butter', 'Filter', 'lowpass', 'Order',  2, 'RemoveDC', 'off' );
+    EEG.setname = [EEG.setname '_LPfilt'];
+    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+    
+    %Downsample EEG
+    EEG = pop_resample(EEG, sampling_rate);
+    EEG.setname = strrep(EEG.setname, ' resampled', '_dsmpl');
+    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+
+    %Downsample tf
+    if strcmp(similarity_type, 'LD2FI_alpha')
+        dsmpl_idx = ismember(EEG.tf.time_pts, EEG.times);
+        EEG.tf.time_pts = EEG.tf.time_pts(dsmpl_idx);
+        EEG.tf.power = EEG.tf.power(:, dsmpl_idx, :, :);
+        EEG.tf.db = EEG.tf.db(:, dsmpl_idx, :, :);
+        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+    end
+
+    %Get indices for analysis time window
+    [~, start_time_idx] = min(abs(EEG.times - similarity_time_window(1)));
+    [~, end_time_idx]   = min(abs(EEG.times - similarity_time_window(2)));
+    assert(n_time_pts == end_time_idx - start_time_idx + 1);
 
     %%%%% CALCULATE SIMILARITIES %%%%%
 
@@ -157,6 +165,7 @@ eeglab redraw;
 
 %% SAVE RESULTS
 
-if output_file
+if save_results
+    output_file = fullfile(main_dir, 'stats', sprintf('similarity_results_%s.mat', similarity_type));
     save(output_file, 'sGND');
 end

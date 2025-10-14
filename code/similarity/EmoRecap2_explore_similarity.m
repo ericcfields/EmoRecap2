@@ -8,7 +8,7 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-load(fullfile(main_dir, 'stats', 'similarity_results_LD2FI_alpha.mat'));
+load(fullfile(main_dir, 'stats', 'similarity_results_LDdiff2FI.mat'));
 
 
 %% PLOT
@@ -18,7 +18,7 @@ close all;
 s = 1:length(sGND.indiv_subnames);
 
 %Heatmap properties
-color_limits = [-0.1, 0.1];
+color_limits = [-0.05, 0.05];
 color_map = turbo;
 
 figure;
@@ -46,7 +46,7 @@ h3.XLabel = 'Retrieval';
 h3.YLabel = 'Encoding';
 
 figure;
-h4 = heatmap(round(sGND.time_pts), round(sGND.time_pts), mean(sGND.M_id(:, :, s) - sGND.M_val_match(:, :, s), 3), 'Colormap', color_map, 'ColorLimits', color_limits * 0.2);
+h4 = heatmap(round(sGND.time_pts), round(sGND.time_pts), mean(sGND.M_id(:, :, s) - sGND.M_val_match(:, :, s), 3), 'Colormap', color_map, 'ColorLimits', color_limits * 0.5);
 h4.Title = 'Pearson r similarity for matched - same valence';
 h4.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
 h4.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};

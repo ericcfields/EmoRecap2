@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 10 October 2025
+%Version Date: 14 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -15,9 +15,9 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-similarity_type = 'LD2FI';
+similarity_type = 'LD2FI_spec';
 
-% sub_ids = {'07_EmoRecap2'};
+% sub_ids = {'21_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
 sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
 
@@ -65,6 +65,9 @@ for s = 1:length(sub_ids)
     if strcmp(similarity_type, 'LD2FI_alpha')
         EEG = get_tf_eeg(EEG, 8:12, 5, [], false, [-500, -200]);
         [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+    elseif strcmp(similarity_type, 'LD2FI_spec')
+        EEG = get_tf_eeg(EEG, [4:12 14:2:30], 7, [], false, [-500, -200]);
+        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
     end
     
     %Low pass filter EEG
@@ -78,7 +81,7 @@ for s = 1:length(sub_ids)
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
 
     %Downsample tf
-    if strcmp(similarity_type, 'LD2FI_alpha')
+    if ismember(similarity_type, {'LD2FI_spec', 'LD2FI_alpha'})
         dsmpl_idx = ismember(EEG.tf.time_pts, EEG.times);
         EEG.tf.time_pts = EEG.tf.time_pts(dsmpl_idx);
         EEG.tf.power = EEG.tf.power(:, dsmpl_idx, :, :);
@@ -129,6 +132,11 @@ for s = 1:length(sub_ids)
                 %alpha power: ret LD to enc FI similarity
                 enc_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), 4);
                 ret_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), 4);
+            elseif strcmp(similarity_type, 'LD2FI_spec')
+                enc_data = permute(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), [1, 4, 2, 3]);
+                enc_data = reshape(enc_data, size(enc_data, 1)*size(enc_data, 2), size(enc_data, 3));
+                ret_data = permute(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), [1, 4, 2, 3]);
+                ret_data = reshape(ret_data, size(ret_data, 1)*size(ret_data, 2), size(ret_data, 3)); 
             else
                 error('Uknown similarity type');
             end

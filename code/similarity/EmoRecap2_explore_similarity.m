@@ -18,7 +18,7 @@ close all;
 s = 1:length(sGND.indiv_subnames);
 
 %Heatmap properties
-color_limits = [-0.05, 0.05];
+color_limits = [-0.2, 0.2];
 color_map = turbo;
 
 figure;
@@ -52,6 +52,8 @@ h4.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
 h4.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
 h4.XLabel = 'Retrieval';
 h4.YLabel = 'Encoding';
+
+return;
 
 
 %% EXPLORE FREQUENCY PROPERTIES OF SIMILARITY

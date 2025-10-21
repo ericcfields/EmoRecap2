@@ -21,7 +21,7 @@ warning('on');
 EmoRecap2_preproc_params;
 
 %String, cell array, or text file giving IDs of subjects to process
-subject_ids = get_subset('preart', [], main_dir);
+%subject_ids = get_subset('preart', [], main_dir);
 
 
 %% ***** SET-UP *****

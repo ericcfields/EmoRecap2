@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 14 October 2025
+%Version Date: 24 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -15,7 +15,7 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-similarity_type = 'LD2FI_spec';
+similarity_type = 'LDdiff2FI';
 
 % sub_ids = {'21_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
@@ -26,7 +26,7 @@ lp_filt_cutoff = 30;
 sampling_rate = 128;
 
 %Time window for analysis
-if strcmp(similarity_type, 'LD2FI_alpha')
+if any(strcmp({'LD2FI_alpha', 'LD2FI_spec'}, similarity_type))
     similarity_time_window = [-500, 1850];
     n_time_pts = 302;
 else
@@ -34,7 +34,7 @@ else
     n_time_pts = 264;
 end
 
-save_results = true;
+save_results = false;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -97,11 +97,11 @@ for s = 1:length(sub_ids)
     %%%%% CALCULATE SIMILARITIES %%%%%
 
     %Find encoding and retrieval epochs and matching relationships
-    [enc_FI_ep, ret_LD_ep, match_ids] = EmoRecap2_find_match_ids(EEG);
+    [enc_FI_eps, ret_LD_eps, match_ids] = EmoRecap2_find_match_ids(EEG);
 
     %Check trial numbers
-    n_enc_trials = length(enc_FI_ep);
-    n_ret_trials = length(ret_LD_ep);
+    n_enc_trials = length(enc_FI_eps);
+    n_ret_trials = length(ret_LD_eps);
     if n_enc_trials ~= 192
         fprintf('%d encoding trials for %s\n', n_enc_trials, sub_id);
     end
@@ -111,25 +111,27 @@ for s = 1:length(sub_ids)
     
     %Calculate similarity for all pairwise combinations of time points
     sim_vals = NaN(n_enc_trials, n_ret_trials, n_time_pts, n_time_pts, 'single');
-    for i = 1:length(enc_FI_ep)
-        for j = 1:length(ret_LD_ep)
+    for i = 1:length(enc_FI_eps)
+        for j = 1:length(ret_LD_eps)
 
             %Get epoch numbers
-            enc_ep = enc_FI_ep(i);
-            ret_ep = ret_LD_ep(j);
+            enc_ep = enc_FI_eps(i);
+            ret_ep = ret_LD_eps(j);
 
             %Find encoding and retrieval data based on similarity type
             if strcmp(similarity_type, 'LD2FI')
-                %ret LD to enc FI similarity
                 enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
                 ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep);
             elseif strcmp(similarity_type, 'LDdiff2FI')
-                %(ret LD - enc LD) to FI similarity
                 enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
-                assert(get_epoch_first_bin(EEG, enc_ep-1) == get_epoch_first_bin(EEG, enc_ep) - 3)
-                ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep) - EEG.data(1:30, start_time_idx:end_time_idx, enc_ep-1);
+                %Find epoch for encoding line drawing matching the current retrieval line drawing
+                idx = find(abs(match_ids(:, j)) == 3); %Find the encoding trial that matches the current retrieval trial
+                assert(isscalar(idx));
+                enc_LD_ep = enc_FI_eps(idx) - 1; %get the epoch for the matching encoding LD
+                assert(get_epoch_first_bin(EEG, ret_ep) - get_epoch_first_bin(EEG, enc_LD_ep) == 6);
+                %Calculate retrieval data as the difference betwen the retrieval line drawing and encoding line drawing
+                ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep) - EEG.data(1:30, start_time_idx:end_time_idx, enc_LD_ep);
             elseif strcmp(similarity_type, 'LD2FI_alpha')
-                %alpha power: ret LD to enc FI similarity
                 enc_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), 4);
                 ret_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), 4);
             elseif strcmp(similarity_type, 'LD2FI_spec')

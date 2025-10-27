@@ -10,7 +10,7 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-load(fullfile(main_dir, 'stats', 'similarity_results_LD2FI.mat'));
+load(fullfile(main_dir, 'stats', 'similarity_results_LDdiff2FI.mat'));
 
 
 %% ANALYSIS PARAMETERS
@@ -51,7 +51,7 @@ hm_data(~test_results(2).h) = NaN;
 
 %Plot parameters
 color_map = turbo;
-color_limits = [-0.05, 0.05];
+color_limits = [-0.04, 0.04];
 
 figure;
 h4 = heatmap(round(sGND.time_pts), round(sGND.time_pts), hm_data, 'Colormap', color_map, 'ColorLimits', color_limits);

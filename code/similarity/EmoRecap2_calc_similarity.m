@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 24 October 2025
+%Version Date: 27 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -27,14 +27,14 @@ sampling_rate = 128;
 
 %Time window for analysis
 if any(strcmp({'LD2FI_alpha', 'LD2FI_spec'}, similarity_type))
-    similarity_time_window = [-500, 1850];
-    n_time_pts = 302;
+    similarity_time_window = [-500, 1800];
+    n_time_pts = 295;
 else
-    similarity_time_window = [-200, 1850];
-    n_time_pts = 264;
+    similarity_time_window = [-200, 1800];
+    n_time_pts = 257;
 end
 
-save_results = false;
+save_results = true;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -71,7 +71,7 @@ for s = 1:length(sub_ids)
     end
     
     %Low pass filter EEG
-    EEG  = pop_basicfilter(EEG, 1:32, 'Cutoff', lp_filt_cutoff, 'Design', 'butter', 'Filter', 'lowpass', 'Order',  2, 'RemoveDC', 'off' );
+    EEG  = pop_basicfilter(EEG, 1:32, 'Cutoff', lp_filt_cutoff, 'Design', 'butter', 'Filter', 'lowpass', 'Order',  2, 'RemoveDC', 'off');
     EEG.setname = [EEG.setname '_LPfilt'];
     [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
     
@@ -97,6 +97,7 @@ for s = 1:length(sub_ids)
     %%%%% CALCULATE SIMILARITIES %%%%%
 
     %Find encoding and retrieval epochs and matching relationships
+    warning('on');
     [enc_FI_eps, ret_LD_eps, match_ids] = EmoRecap2_find_match_ids(EEG);
 
     %Check trial numbers
@@ -126,11 +127,21 @@ for s = 1:length(sub_ids)
                 enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
                 %Find epoch for encoding line drawing matching the current retrieval line drawing
                 idx = find(abs(match_ids(:, j)) == 3); %Find the encoding trial that matches the current retrieval trial
-                assert(isscalar(idx));
-                enc_LD_ep = enc_FI_eps(idx) - 1; %get the epoch for the matching encoding LD
-                assert(get_epoch_first_bin(EEG, ret_ep) - get_epoch_first_bin(EEG, enc_LD_ep) == 6);
-                %Calculate retrieval data as the difference betwen the retrieval line drawing and encoding line drawing
-                ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep) - EEG.data(1:30, start_time_idx:end_time_idx, enc_LD_ep);
+                if isempty(idx)
+                    ret_data = NaN(30, n_time_pts, 1);
+                else
+                    %get the epoch for the matching encoding LD
+                    assert(isscalar(idx));
+                    enc_LD_ep = enc_FI_eps(idx) - 1;
+                    %Make sure they actually match
+                    assert(get_epoch_first_bin(EEG, ret_ep) - get_epoch_first_bin(EEG, enc_LD_ep) == 6);
+                    [ret_item_ec, ret_ep_ec] = EmoRecap2_get_item_ec(EEG, ret_ep);
+                    [enc_item_ec, enc_ep_ec] = EmoRecap2_get_item_ec(EEG, enc_LD_ep);
+                    assert(ret_ep_ec - enc_ep_ec == 30);
+                    assert(ret_item_ec == enc_item_ec);
+                    %Calculate retrieval data as the difference betwen the retrieval line drawing and encoding line drawing
+                    ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep) - EEG.data(1:30, start_time_idx:end_time_idx, enc_LD_ep);
+                end
             elseif strcmp(similarity_type, 'LD2FI_alpha')
                 enc_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), 4);
                 ret_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), 4);
@@ -161,9 +172,9 @@ for s = 1:length(sub_ids)
     for t1 = 1:n_time_pts
         for t2 = 1:n_time_pts
             sim_subset = squeeze(sim_vals(:, :, t1, t2));
-            sGND.M_id(t1, t2, s) = mean(sim_subset(match_ids==3));
-            sGND.M_val_match(t1, t2, s) = mean(sim_subset(match_ids==2));
-            sGND.M_val_diff(t1, t2, s) = mean(sim_subset(match_ids==1));
+            sGND.M_id(t1, t2, s) = mean(sim_subset(match_ids==3), "omitnan");
+            sGND.M_val_match(t1, t2, s) = mean(sim_subset(match_ids==2), "omitnan");
+            sGND.M_val_diff(t1, t2, s) = mean(sim_subset(match_ids==1), "omitnan");
         end
     end
 

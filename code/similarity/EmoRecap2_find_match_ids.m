@@ -69,4 +69,9 @@ function [enc_FI_ep, ret_LD_ep, match_ids] = EmoRecap2_find_match_ids(EEG)
             end
     end
 
+    miss_match = sum(sum(abs(match_ids)==3) ~= 1);
+    if miss_match
+        warning('%d missing matches for %s', miss_match, EEG.subject);
+    end
+
 end

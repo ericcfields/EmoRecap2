@@ -17,9 +17,9 @@ main_dir = EmoRecap2_main_dir();
 
 similarity_type = 'LD2FI';
 
-sub_ids = {'21_EmoRecap2'};
-% data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
-% sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
+% sub_ids = {'21_EmoRecap2'};
+data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
+sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
 
 %Filtering and sampling parameters
 lp_filt_cutoff = 30;
@@ -34,7 +34,7 @@ else
     n_time_pts = 257;
 end
 
-save_results = false;
+save_results = true;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -43,10 +43,8 @@ save_results = false;
 sGND = struct;
 sGND.indiv_subnames = sub_ids;
 sGND.time_pts = NaN(1, n_time_pts);
-sGND.n_match_trials = NaN(1, length(sub_ids));
-sGND.M_id = NaN(n_time_pts, n_time_pts, length(sub_ids));
-sGND.M_val_match = NaN(n_time_pts, n_time_pts, length(sub_ids));
-sGND.M_val_diff = NaN(n_time_pts, n_time_pts, length(sub_ids));
+sGND.avg_sim = NaN(n_time_pts, n_time_pts, 7, length(sub_ids));
+sGND.bin_counts = NaN(length(sub_ids), 7);
 
 tic;
 for s = 1:length(sub_ids)
@@ -100,8 +98,8 @@ for s = 1:length(sub_ids)
     %Find encoding and retrieval epochs and matching relationships
     warning('on');
     [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_match_ids(EEG, true, true);
-    sGND.n_match_trials(s) = sum(unval_match_ids==3, 'all');
-    fprintf('%d (%.1f%%) matching trials are usable.\n', sGND.n_match_trials(s) , 100*sGND.n_match_trials(s) / sum(abs(unval_match_ids)==3, 'all'));
+    n_match_trials = sum(unval_match_ids==3, 'all');
+    fprintf('%d (%.1f%%) matching trials are usable.\n', n_match_trials , 100*n_match_trials / sum(abs(unval_match_ids)==3, 'all'));
 
     %Check trial numbers
     n_enc_trials = length(enc_FI_eps);
@@ -171,12 +169,24 @@ for s = 1:length(sub_ids)
         assert(isequal(sGND.time_pts, EEG.times(start_time_idx:end_time_idx)));
     end
     %Average over subsets of trials for each time point
+    sGND.bins = {'POS_id_match', 'NEU_id_match', 'NEG_id_match', 'POS_val_match', 'NEU_val_match', 'NEG_val_match', 'ALL_val_diff'};
     for t1 = 1:n_time_pts
         for t2 = 1:n_time_pts
             sim_subset = squeeze(sim_vals(:, :, t1, t2));
-            sGND.M_id(t1, t2, s) = mean(sim_subset(unval_match_ids==3), "omitnan");
-            sGND.M_val_match(t1, t2, s) = mean(sim_subset(unval_match_ids==2), "omitnan");
-            sGND.M_val_diff(t1, t2, s) = mean(sim_subset(unval_match_ids==1), "omitnan");
+            sGND.bin_counts(s, 1) = sum(match_ids==13, 'all');
+            sGND.avg_sim(t1, t2, 1, s) = mean(sim_subset(match_ids==13), "omitnan");
+            sGND.bin_counts(s, 2) = sum(match_ids==23, 'all');
+            sGND.avg_sim(t1, t2, 2, s) = mean(sim_subset(match_ids==23), "omitnan");
+            sGND.bin_counts(s, 3) = sum(match_ids==33, 'all');
+            sGND.avg_sim(t1, t2, 3, s) = mean(sim_subset(match_ids==33), "omitnan");
+            sGND.bin_counts(s, 4) = sum(match_ids==12, 'all');
+            sGND.avg_sim(t1, t2, 4, s) = mean(sim_subset(match_ids==12), "omitnan");
+            sGND.bin_counts(s, 5) = sum(match_ids==22, 'all');
+            sGND.avg_sim(t1, t2, 5, s) = mean(sim_subset(match_ids==22), "omitnan");
+            sGND.bin_counts(s, 6) = sum(match_ids==32, 'all');
+            sGND.avg_sim(t1, t2, 6, s) = mean(sim_subset(match_ids==32), "omitnan");
+            sGND.bin_counts(s, 7) = sum(match_ids==1, 'all');
+            sGND.avg_sim(t1, t2, 7, s) = mean(sim_subset(match_ids==1), "omitnan");
         end
     end
 

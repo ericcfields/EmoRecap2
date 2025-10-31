@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 27 October 2025
+%Version Date: 31 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -15,11 +15,11 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-similarity_type = 'LDdiff2FI';
+similarity_type = 'LD2FI';
 
-% sub_ids = {'21_EmoRecap2'};
-data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
-sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
+sub_ids = {'21_EmoRecap2'};
+% data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
+% sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
 
 %Filtering and sampling parameters
 lp_filt_cutoff = 30;
@@ -34,7 +34,7 @@ else
     n_time_pts = 257;
 end
 
-save_results = true;
+save_results = false;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -43,6 +43,7 @@ save_results = true;
 sGND = struct;
 sGND.indiv_subnames = sub_ids;
 sGND.time_pts = NaN(1, n_time_pts);
+sGND.n_match_trials = NaN(1, length(sub_ids));
 sGND.M_id = NaN(n_time_pts, n_time_pts, length(sub_ids));
 sGND.M_val_match = NaN(n_time_pts, n_time_pts, length(sub_ids));
 sGND.M_val_diff = NaN(n_time_pts, n_time_pts, length(sub_ids));
@@ -98,7 +99,9 @@ for s = 1:length(sub_ids)
 
     %Find encoding and retrieval epochs and matching relationships
     warning('on');
-    [enc_FI_eps, ret_LD_eps, match_ids] = EmoRecap2_find_match_ids(EEG);
+    [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_match_ids(EEG, true, true);
+    sGND.n_match_trials(s) = sum(unval_match_ids==3, 'all');
+    fprintf('%d (%.1f%%) matching trials are usable.\n', sGND.n_match_trials(s) , 100*sGND.n_match_trials(s) / sum(abs(unval_match_ids)==3, 'all'));
 
     %Check trial numbers
     n_enc_trials = length(enc_FI_eps);
@@ -126,7 +129,7 @@ for s = 1:length(sub_ids)
             elseif strcmp(similarity_type, 'LDdiff2FI')
                 enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
                 %Find epoch for encoding line drawing matching the current retrieval line drawing
-                idx = find(abs(match_ids(:, j)) == 3); %Find the encoding trial that matches the current retrieval trial
+                idx = find(abs(unval_match_ids(:, j)) == 3); %Find the encoding trial that matches the current retrieval trial
                 if isempty(idx)
                     ret_data = NaN(30, n_time_pts, 1);
                 else
@@ -167,14 +170,13 @@ for s = 1:length(sub_ids)
     else
         assert(isequal(sGND.time_pts, EEG.times(start_time_idx:end_time_idx)));
     end
-    
     %Average over subsets of trials for each time point
     for t1 = 1:n_time_pts
         for t2 = 1:n_time_pts
             sim_subset = squeeze(sim_vals(:, :, t1, t2));
-            sGND.M_id(t1, t2, s) = mean(sim_subset(match_ids==3), "omitnan");
-            sGND.M_val_match(t1, t2, s) = mean(sim_subset(match_ids==2), "omitnan");
-            sGND.M_val_diff(t1, t2, s) = mean(sim_subset(match_ids==1), "omitnan");
+            sGND.M_id(t1, t2, s) = mean(sim_subset(unval_match_ids==3), "omitnan");
+            sGND.M_val_match(t1, t2, s) = mean(sim_subset(unval_match_ids==2), "omitnan");
+            sGND.M_val_diff(t1, t2, s) = mean(sim_subset(unval_match_ids==1), "omitnan");
         end
     end
 

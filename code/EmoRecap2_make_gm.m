@@ -17,7 +17,7 @@ clearvars; close all;
 main_dir = EmoRecap2_main_dir();
 
 %Usability status from data log to include in ERPs
-use_status = {'YES', 'PROBABLY'};
+use_status = {'YES', 'PROBABLY', 'MAYBE'};
 
 %Low pass filter to use for viewing
 lp_filt = 30;

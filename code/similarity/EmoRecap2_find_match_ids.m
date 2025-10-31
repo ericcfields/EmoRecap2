@@ -2,19 +2,33 @@
 %relationship for every combination of encoding and retrieval epoch
 %
 %Author: Eric Fields
-%Version Date: 10 October 2025
+%Version Date: 31 October 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
 %of the 3-clause BSD license:
 %https://opensource.org/licenses/BSD-3-Clause
 
-function [enc_FI_ep, ret_LD_ep, match_ids] = EmoRecap2_find_match_ids(EEG)
+function [enc_FI_ep, ret_LD_ep, match_ids, unval_match_ids] = EmoRecap2_find_match_ids(EEG, exclude_rej, exclude_forgotten)
+    
+    %Set default inputs
+    if nargin < 2
+        exclude_rej = true;
+    end
+    if nargin < 3
+        exclude_forgotten = true;
+    end
 
     %Find encoding and retrieval epochs
     ep_bins = NaN(1, length(EEG.epoch));
+    ep_memory = zeros(1, length(EEG.epoch));
     for ep = 1:length(EEG.epoch)
-        ep_bins(ep) = get_epoch_first_bin(EEG, ep);
+        [ep_bins(ep), bins] = get_epoch_first_bin(EEG, ep);
+        if ismember(bins(1), 1:6) && ismember(bins(1)+28, bins)
+            ep_memory(ep) = 1;
+        elseif ismember(bins(1), 7:9) && ismember(bins(1)+52, bins)
+            ep_memory(ep) = 1;
+        end
     end
     enc_FI_ep = find(ismember(ep_bins, 4:6));
     ret_LD_ep = find(ismember(ep_bins, 7:9));
@@ -55,21 +69,31 @@ function [enc_FI_ep, ret_LD_ep, match_ids] = EmoRecap2_find_match_ids(EEG)
                 %negative numbers indicate trial was rejected for artifact
                 if enc_val == ret_val
                     if enc_unique == ret_unique
-                        match_ids(i, j) = 3;
+                        match_ids(i, j) = 3 + 10*enc_val;
                     else
-                        match_ids(i, j) = 2;
+                        match_ids(i, j) = 2 + 10*enc_val;
                     end
                 else
                     match_ids(i, j) = 1;
                 end
-                if any(enc_ep == rej_ep | ret_ep == rej_ep)
-                    match_ids(i, j) = match_ids(i, j) * -1;
+                if exclude_rej
+                    if any(enc_ep == rej_ep | ret_ep == rej_ep)
+                        match_ids(i, j) = match_ids(i, j) * -1;
+                    end
+                end
+                if exclude_forgotten
+                    if ~ep_memory(enc_ep) || ~ep_memory(ret_ep)
+                        match_ids(i, j) = match_ids(i, j) * -1;
+                    end
                 end
     
             end
     end
 
-    miss_match = sum(sum(abs(match_ids)==3) ~= 1);
+    %Get match ids ignoring valence
+    unval_match_ids = rem(match_ids, 10);
+
+    miss_match = sum(sum(abs(unval_match_ids)==3) ~= 1);
     if miss_match
         warning('%d missing matches for %s', miss_match, EEG.subject);
     end

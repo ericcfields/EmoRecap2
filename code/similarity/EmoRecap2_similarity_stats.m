@@ -10,7 +10,7 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-load(fullfile(main_dir, 'stats', 'similarity_results_LDdiff2FI.mat'));
+load(fullfile(main_dir, 'stats', 'similarity_results_LD2FI.mat'));
 
 
 %% ANALYSIS PARAMETERS

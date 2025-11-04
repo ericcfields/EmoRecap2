@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 31 October 2025
+%Version Date: 4 November 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -15,190 +15,195 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-similarity_type = 'LD2FI';
+similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec'};
 
-% sub_ids = {'21_EmoRecap2'};
-data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
-sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
+sub_ids = {'21_EmoRecap2'};
+% data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
+% sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY'}), 'Sub_ID'};
 
 %Filtering and sampling parameters
 lp_filt_cutoff = 30;
 sampling_rate = 128;
 
-%Time window for analysis
-if any(strcmp({'LD2FI_alpha', 'LD2FI_spec'}, similarity_type))
-    similarity_time_window = [-500, 1800];
-    n_time_pts = 295;
-else
-    similarity_time_window = [-200, 1800];
-    n_time_pts = 257;
-end
-
-save_results = true;
+save_results = false;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
 
-%Pre-allocate
-sGND = struct;
-sGND.indiv_subnames = sub_ids;
-sGND.time_pts = NaN(1, n_time_pts);
-sGND.avg_sim = NaN(n_time_pts, n_time_pts, 7, length(sub_ids));
-sGND.bin_counts = NaN(length(sub_ids), 7);
+for t = 1:length(similarity_types)
 
-tic;
-for s = 1:length(sub_ids)
+    similarity_type = similarity_types{t};
 
-    %%%%% LOAD & PREP DATA %%%%%
-
-    sub_id = sub_ids{s};
-
-    %start/re-start EEGLAB
-    [ALLEEG, EEG, CURRENTSET, ALLCOM] = eeglab; %#ok<ASGLU>
-    
-    %Load data
-    EEG = pop_loadset('filename', [sub_id '_postart.set'], 'filepath', fullfile(main_dir, 'EEGsets'));
-    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG);
-
-    %Get alpha power
-    if strcmp(similarity_type, 'LD2FI_alpha')
-        EEG = get_tf_eeg(EEG, 8:12, 5, [], false, [-500, -200]);
-        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-    elseif strcmp(similarity_type, 'LD2FI_spec')
-        EEG = get_tf_eeg(EEG, [4:12 14:2:30], 7, [], false, [-500, -200]);
-        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-    end
-    
-    %Low pass filter EEG
-    EEG  = pop_basicfilter(EEG, 1:32, 'Cutoff', lp_filt_cutoff, 'Design', 'butter', 'Filter', 'lowpass', 'Order',  2, 'RemoveDC', 'off');
-    EEG.setname = [EEG.setname '_LPfilt'];
-    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-    
-    %Downsample EEG
-    EEG = pop_resample(EEG, sampling_rate);
-    EEG.setname = strrep(EEG.setname, ' resampled', '_dsmpl');
-    [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-
-    %Downsample tf
-    if ismember(similarity_type, {'LD2FI_spec', 'LD2FI_alpha'})
-        dsmpl_idx = ismember(EEG.tf.time_pts, EEG.times);
-        EEG.tf.time_pts = EEG.tf.time_pts(dsmpl_idx);
-        EEG.tf.power = EEG.tf.power(:, dsmpl_idx, :, :);
-        EEG.tf.db = EEG.tf.db(:, dsmpl_idx, :, :);
-        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-    end
-
-    %Get indices for analysis time window
-    [~, start_time_idx] = min(abs(EEG.times - similarity_time_window(1)));
-    [~, end_time_idx]   = min(abs(EEG.times - similarity_time_window(2)));
-    assert(n_time_pts == end_time_idx - start_time_idx + 1);
-
-    %%%%% CALCULATE SIMILARITIES %%%%%
-
-    %Find encoding and retrieval epochs and matching relationships
-    warning('on');
-    [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_match_ids(EEG, true, true);
-    n_match_trials = sum(unval_match_ids==3, 'all');
-    fprintf('%d (%.1f%%) matching trials are usable.\n', n_match_trials , 100*n_match_trials / sum(abs(unval_match_ids)==3, 'all'));
-
-    %Check trial numbers
-    n_enc_trials = length(enc_FI_eps);
-    n_ret_trials = length(ret_LD_eps);
-    if n_enc_trials ~= 192
-        fprintf('%d encoding trials for %s\n', n_enc_trials, sub_id);
-    end
-    if n_ret_trials ~= 192
-        fprintf('%d retrieval trials for %s\n', n_ret_trials, sub_id);
-    end
-    
-    %Calculate similarity for all pairwise combinations of time points
-    sim_vals = NaN(n_enc_trials, n_ret_trials, n_time_pts, n_time_pts, 'single');
-    for i = 1:length(enc_FI_eps)
-        for j = 1:length(ret_LD_eps)
-
-            %Get epoch numbers
-            enc_ep = enc_FI_eps(i);
-            ret_ep = ret_LD_eps(j);
-
-            %Find encoding and retrieval data based on similarity type
-            if strcmp(similarity_type, 'LD2FI')
-                enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
-                ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep);
-            elseif strcmp(similarity_type, 'LDdiff2FI')
-                enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
-                %Find epoch for encoding line drawing matching the current retrieval line drawing
-                idx = find(abs(unval_match_ids(:, j)) == 3); %Find the encoding trial that matches the current retrieval trial
-                if isempty(idx)
-                    ret_data = NaN(30, n_time_pts, 1);
-                else
-                    %get the epoch for the matching encoding LD
-                    assert(isscalar(idx));
-                    enc_LD_ep = enc_FI_eps(idx) - 1;
-                    %Make sure they actually match
-                    assert(get_epoch_first_bin(EEG, ret_ep) - get_epoch_first_bin(EEG, enc_LD_ep) == 6);
-                    [ret_item_ec, ret_ep_ec] = EmoRecap2_get_item_ec(EEG, ret_ep);
-                    [enc_item_ec, enc_ep_ec] = EmoRecap2_get_item_ec(EEG, enc_LD_ep);
-                    assert(ret_ep_ec - enc_ep_ec == 30);
-                    assert(ret_item_ec == enc_item_ec);
-                    %Calculate retrieval data as the difference betwen the retrieval line drawing and encoding line drawing
-                    ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep) - EEG.data(1:30, start_time_idx:end_time_idx, enc_LD_ep);
-                end
-            elseif strcmp(similarity_type, 'LD2FI_alpha')
-                enc_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), 4);
-                ret_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), 4);
-            elseif strcmp(similarity_type, 'LD2FI_spec')
-                enc_data = permute(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), [1, 4, 2, 3]);
-                enc_data = reshape(enc_data, size(enc_data, 1)*size(enc_data, 2), size(enc_data, 3));
-                ret_data = permute(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), [1, 4, 2, 3]);
-                ret_data = reshape(ret_data, size(ret_data, 1)*size(ret_data, 2), size(ret_data, 3)); 
-            else
-                error('Uknown similarity type');
-            end
-
-            %Calculate simiarlity
-            sim_vals(i, j, :, :) = corr(enc_data, ret_data);
-
-        end
-    end
-    
-    %%%%% UPDATE STRUCT %%%%%
-
-    if s == 1
-        sGND.time_pts = EEG.times(start_time_idx:end_time_idx);
+    %Time window for analysis
+    if any(strcmp({'LD2FI_alpha', 'LD2FI_spec'}, similarity_type))
+        similarity_time_window = [-500, 1800];
+        n_time_pts = 295;
     else
-        assert(isequal(sGND.time_pts, EEG.times(start_time_idx:end_time_idx)));
+        similarity_time_window = [-200, 1800];
+        n_time_pts = 257;
     end
-    %Average over subsets of trials for each time point
-    sGND.bins = {'POS_id_match', 'NEU_id_match', 'NEG_id_match', 'POS_val_match', 'NEU_val_match', 'NEG_val_match', 'ALL_val_diff'};
-    for t1 = 1:n_time_pts
-        for t2 = 1:n_time_pts
-            sim_subset = squeeze(sim_vals(:, :, t1, t2));
-            sGND.bin_counts(s, 1) = sum(match_ids==13, 'all');
-            sGND.avg_sim(t1, t2, 1, s) = mean(sim_subset(match_ids==13), "omitnan");
-            sGND.bin_counts(s, 2) = sum(match_ids==23, 'all');
-            sGND.avg_sim(t1, t2, 2, s) = mean(sim_subset(match_ids==23), "omitnan");
-            sGND.bin_counts(s, 3) = sum(match_ids==33, 'all');
-            sGND.avg_sim(t1, t2, 3, s) = mean(sim_subset(match_ids==33), "omitnan");
-            sGND.bin_counts(s, 4) = sum(match_ids==12, 'all');
-            sGND.avg_sim(t1, t2, 4, s) = mean(sim_subset(match_ids==12), "omitnan");
-            sGND.bin_counts(s, 5) = sum(match_ids==22, 'all');
-            sGND.avg_sim(t1, t2, 5, s) = mean(sim_subset(match_ids==22), "omitnan");
-            sGND.bin_counts(s, 6) = sum(match_ids==32, 'all');
-            sGND.avg_sim(t1, t2, 6, s) = mean(sim_subset(match_ids==32), "omitnan");
-            sGND.bin_counts(s, 7) = sum(match_ids==1, 'all');
-            sGND.avg_sim(t1, t2, 7, s) = mean(sim_subset(match_ids==1), "omitnan");
+
+    %Pre-allocate
+    sGND = struct;
+    sGND.indiv_subnames = sub_ids;
+    sGND.time_pts = NaN(1, n_time_pts);
+    sGND.avg_sim = NaN(n_time_pts, n_time_pts, 7, length(sub_ids));
+    sGND.bin_counts = NaN(length(sub_ids), 7);
+    
+    tic;
+    for s = 1:length(sub_ids)
+    
+        %%%%% LOAD & PREP DATA %%%%%
+    
+        sub_id = sub_ids{s};
+    
+        %start/re-start EEGLAB
+        [ALLEEG, EEG, CURRENTSET, ALLCOM] = eeglab; %#ok<ASGLU>
+        
+        %Load data
+        EEG = pop_loadset('filename', [sub_id '_postart.set'], 'filepath', fullfile(main_dir, 'EEGsets'));
+        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG);
+    
+        %Get ERSP
+        if strcmp(similarity_type, 'LD2FI_alpha')
+            EEG = get_tf_eeg(EEG, 8:12, 5, [], false, [-500, -200]);
+            [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+        elseif strcmp(similarity_type, 'LD2FI_spec')
+            EEG = get_tf_eeg(EEG, [4:12 14:2:30], 7, [], false, [-500, -200]);
+            [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
         end
+        
+        %Low pass filter EEG
+        EEG  = pop_basicfilter(EEG, 1:32, 'Cutoff', lp_filt_cutoff, 'Design', 'butter', 'Filter', 'lowpass', 'Order',  2, 'RemoveDC', 'off');
+        EEG.setname = [EEG.setname '_LPfilt'];
+        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+        
+        %Downsample EEG
+        EEG = pop_resample(EEG, sampling_rate);
+        EEG.setname = strrep(EEG.setname, ' resampled', '_dsmpl');
+        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+    
+        %Downsample tf
+        if ismember(similarity_type, {'LD2FI_spec', 'LD2FI_alpha'})
+            dsmpl_idx = ismember(EEG.tf.time_pts, EEG.times);
+            EEG.tf.time_pts = EEG.tf.time_pts(dsmpl_idx);
+            EEG.tf.power = EEG.tf.power(:, dsmpl_idx, :, :);
+            EEG.tf.db = EEG.tf.db(:, dsmpl_idx, :, :);
+            [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+        end
+    
+        %Get indices for analysis time window
+        [~, start_time_idx] = min(abs(EEG.times - similarity_time_window(1)));
+        [~, end_time_idx]   = min(abs(EEG.times - similarity_time_window(2)));
+        assert(n_time_pts == end_time_idx - start_time_idx + 1);
+    
+        %%%%% CALCULATE SIMILARITIES %%%%%
+    
+        %Find encoding and retrieval epochs and matching relationships
+        warning('on');
+        [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_match_ids(EEG, true, true);
+        n_match_trials = sum(unval_match_ids==3, 'all');
+        fprintf('%d (%.1f%%) matching trials are usable.\n', n_match_trials , 100*n_match_trials / sum(abs(unval_match_ids)==3, 'all'));
+    
+        %Check trial numbers
+        n_enc_trials = length(enc_FI_eps);
+        n_ret_trials = length(ret_LD_eps);
+        if n_enc_trials ~= 192
+            fprintf('%d encoding trials for %s\n', n_enc_trials, sub_id);
+        end
+        if n_ret_trials ~= 192
+            fprintf('%d retrieval trials for %s\n', n_ret_trials, sub_id);
+        end
+        
+        %Calculate similarity for all pairwise combinations of time points
+        sim_vals = NaN(n_enc_trials, n_ret_trials, n_time_pts, n_time_pts, 'single');
+        for i = 1:length(enc_FI_eps)
+            for j = 1:length(ret_LD_eps)
+    
+                %Get epoch numbers
+                enc_ep = enc_FI_eps(i);
+                ret_ep = ret_LD_eps(j);
+    
+                %Find encoding and retrieval data based on similarity type
+                if strcmp(similarity_type, 'LD2FI')
+                    enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
+                    ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep);
+                elseif strcmp(similarity_type, 'LDdiff2FI')
+                    enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
+                    %Find epoch for encoding line drawing matching the current retrieval line drawing
+                    idx = find(abs(unval_match_ids(:, j)) == 3); %Find the encoding trial that matches the current retrieval trial
+                    if isempty(idx)
+                        ret_data = NaN(30, n_time_pts, 1);
+                    else
+                        %get the epoch for the matching encoding LD
+                        assert(isscalar(idx));
+                        enc_LD_ep = enc_FI_eps(idx) - 1;
+                        %Make sure they actually match
+                        assert(get_epoch_first_bin(EEG, ret_ep) - get_epoch_first_bin(EEG, enc_LD_ep) == 6);
+                        [ret_item_ec, ret_ep_ec] = EmoRecap2_get_item_ec(EEG, ret_ep);
+                        [enc_item_ec, enc_ep_ec] = EmoRecap2_get_item_ec(EEG, enc_LD_ep);
+                        assert(ret_ep_ec - enc_ep_ec == 30);
+                        assert(ret_item_ec == enc_item_ec);
+                        %Calculate retrieval data as the difference betwen the retrieval line drawing and encoding line drawing
+                        ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep) - EEG.data(1:30, start_time_idx:end_time_idx, enc_LD_ep);
+                    end
+                elseif strcmp(similarity_type, 'LD2FI_alpha')
+                    enc_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), 4);
+                    ret_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), 4);
+                elseif strcmp(similarity_type, 'LD2FI_spec')
+                    enc_data = permute(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), [1, 4, 2, 3]);
+                    enc_data = reshape(enc_data, size(enc_data, 1)*size(enc_data, 2), size(enc_data, 3));
+                    ret_data = permute(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), [1, 4, 2, 3]);
+                    ret_data = reshape(ret_data, size(ret_data, 1)*size(ret_data, 2), size(ret_data, 3)); 
+                else
+                    error('Unknown similarity type');
+                end
+    
+                %Calculate simiarlity
+                sim_vals(i, j, :, :) = corr(enc_data, ret_data);
+    
+            end
+        end
+        
+        %%%%% UPDATE STRUCT %%%%%
+    
+        if s == 1
+            sGND.time_pts = EEG.times(start_time_idx:end_time_idx);
+        else
+            assert(isequal(sGND.time_pts, EEG.times(start_time_idx:end_time_idx)));
+        end
+        %Average over subsets of trials for each time point
+        sGND.bins = {'POS_id_match', 'NEU_id_match', 'NEG_id_match', 'POS_val_match', 'NEU_val_match', 'NEG_val_match', 'ALL_val_diff'};
+        for t1 = 1:n_time_pts
+            for t2 = 1:n_time_pts
+                sim_subset = squeeze(sim_vals(:, :, t1, t2));
+                sGND.bin_counts(s, 1) = sum(match_ids==13, 'all');
+                sGND.avg_sim(t1, t2, 1, s) = mean(sim_subset(match_ids==13), "omitnan");
+                sGND.bin_counts(s, 2) = sum(match_ids==23, 'all');
+                sGND.avg_sim(t1, t2, 2, s) = mean(sim_subset(match_ids==23), "omitnan");
+                sGND.bin_counts(s, 3) = sum(match_ids==33, 'all');
+                sGND.avg_sim(t1, t2, 3, s) = mean(sim_subset(match_ids==33), "omitnan");
+                sGND.bin_counts(s, 4) = sum(match_ids==12, 'all');
+                sGND.avg_sim(t1, t2, 4, s) = mean(sim_subset(match_ids==12), "omitnan");
+                sGND.bin_counts(s, 5) = sum(match_ids==22, 'all');
+                sGND.avg_sim(t1, t2, 5, s) = mean(sim_subset(match_ids==22), "omitnan");
+                sGND.bin_counts(s, 6) = sum(match_ids==32, 'all');
+                sGND.avg_sim(t1, t2, 6, s) = mean(sim_subset(match_ids==32), "omitnan");
+                sGND.bin_counts(s, 7) = sum(match_ids==1, 'all');
+                sGND.avg_sim(t1, t2, 7, s) = mean(sim_subset(match_ids==1), "omitnan");
+            end
+        end
+    
+    end
+    toc;
+    
+    %%%%% SAVE RESULTS %%%%%
+
+    if save_results
+        output_file = fullfile(main_dir, 'stats', sprintf('similarity_results_%s.mat', similarity_type));
+        save(output_file, 'sGND');
     end
 
 end
-toc;
 
 eeglab redraw;
-
-
-%% SAVE RESULTS
-
-if save_results
-    output_file = fullfile(main_dir, 'stats', sprintf('similarity_results_%s.mat', similarity_type));
-    save(output_file, 'sGND');
-end

@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 17 October 2025
+%Version Date: 4 November 2025
 
 eeglab;
 
@@ -31,32 +31,47 @@ for i = 1:length(sGND.time_pts)
 end
 
 
-%% CLUSTER TEST
+%% MATCH ID VS. VALENCE MATCH
 
 %Get data
-data(:, :, 1, :) = sGND.M_id;
-data(:, :, 2, :) = sGND.M_val_match;
-data(:, :, 3, :) = sGND.M_val_diff;
+data(:, :, 1, :) = mean(sGND.avg_sim(:, :, 1:3, :), 3);
+data(:, :, 2, :) = mean(sGND.avg_sim(:, :, 4:6, :), 3);
+data(:, :, 3, :) = sGND.avg_sim(:, :, 7, :);
 
 %Calculate cluster test
 test_results = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 test_results(2) = calc_Fclust(data(:, :, 1:2, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 
+%%% PLOT %%%
 
-%% PLOT
-
-%Get id match vs. val match masked for significance
-hm_data = mean(sGND.M_id - sGND.M_val_match, 3);
-hm_data(~test_results(2).h) = NaN;
-
-%Plot parameters
-color_map = turbo;
-color_limits = [-0.04, 0.04];
-
+color_limits = [-0.02, 0.02];
 figure;
-h4 = heatmap(round(sGND.time_pts), round(sGND.time_pts), hm_data, 'Colormap', color_map, 'ColorLimits', color_limits);
-h4.Title = 'Pearson r similarity for matched item - matched valence';
-h4.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h4.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h4.XLabel = 'Retrieval';
-h4.YLabel = 'Encoding';
+h1 = EmoRecap2_plot_heatmap(sGND, {1:3, 4:6}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched - same valence', test_results(2).h);
+
+
+%% EFFECT OF VALENCE FOR MATCHED ITEMS
+
+color_limits = [-0.02, 0.02];
+
+test_results = calc_Fclust(sGND.avg_sim(:, :, 1:2, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+figure;
+h1 = EmoRecap2_plot_heatmap(sGND, {1, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched POS - NEU', test_results(1).h);
+
+test_results(2) = calc_Fclust(sGND.avg_sim(:, :, [2, 3], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+figure;
+h2 = EmoRecap2_plot_heatmap(sGND, {3, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - NEU', test_results(2).h);
+
+test_results(3) = calc_Fclust(sGND.avg_sim(:, :, [1, 3], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+figure;
+h3 = EmoRecap2_plot_heatmap(sGND, {3, 1}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - POS', test_results(3).h);
+
+
+%% VALENCE X MATCH TYPE (ID VS. VALENCE)
+
+%Get data formatted for testing interaction
+n_time_pts = length(sGND.time_pts);
+n_subs = length(sGND.indiv_subnames);
+int_data = reshape(sGND.avg_sim(:, :, 1:6, :), [n_time_pts, n_time_pts, [3, 2], n_subs]);
+
+%Test valence x match type interaction
+test_results = calc_Fclust(int_data, [], [3, 4], n_perm, alpha, chan_hood, thresh_p);

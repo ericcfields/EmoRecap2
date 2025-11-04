@@ -2,7 +2,7 @@
 %Explore similarity data
 %
 %Author: Eric Fields
-%Version Date: 4 October 2025
+%Version Date: 4 November 2025
 
 clearvars; close all;
 
@@ -11,50 +11,56 @@ main_dir = EmoRecap2_main_dir();
 load(fullfile(main_dir, 'stats', 'similarity_results_LD2FI.mat'));
 
 
-%% PLOT
+%% PLOT BY MATCH
 
 close all;
 
-% s = 16;
-s = 1:length(sGND.indiv_subnames);
+% sub_nums = 16;
+sub_nums = 1:length(sGND.indiv_subnames);
 
 %Heatmap properties
 color_limits = [-0.1, 0.1];
-color_map = turbo;
 
 figure;
-h1 = heatmap(round(sGND.time_pts), round(sGND.time_pts), mean(sGND.avg_sim(:, :, 1:3, s), [3, 4]), 'Colormap', color_map, 'ColorLimits', color_limits);
-h1.Title = 'Pearson r similarity for matched items';
-h1.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h1.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h1.XLabel = 'Retrieval';
-h1.YLabel = 'Encoding';
+h1 = EmoRecap2_plot_heatmap(sGND, 1:3, color_limits, sub_nums, 'Pearson r similarity for matched items');
 
 figure;
-h2 = heatmap(round(sGND.time_pts), round(sGND.time_pts), mean(sGND.avg_sim(:, :, 4:6, s), [3, 4]), 'Colormap', color_map, 'ColorLimits', color_limits);
-h2.Title = 'Pearson r similarity for valence match';
-h2.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h2.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h2.XLabel = 'Retrieval';
-h2.YLabel = 'Encoding';
+h2 = EmoRecap2_plot_heatmap(sGND, 4:6, color_limits, sub_nums, 'Pearson r similarity for valence match');
 
 figure;
-h3 = heatmap(round(sGND.time_pts), round(sGND.time_pts), mean(sGND.avg_sim(:, :, 7, s), [3, 4]), 'Colormap', color_map, 'ColorLimits', color_limits);
-h3.Title = 'Pearson r similarity for valence mismatch';
-h3.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h3.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h3.XLabel = 'Retrieval';
-h3.YLabel = 'Encoding';
+h3 = EmoRecap2_plot_heatmap(sGND, 7, color_limits, sub_nums, 'Pearson r similarity for valence mismatch');
 
 figure;
-h4 = heatmap(round(sGND.time_pts), round(sGND.time_pts), mean(sGND.avg_sim(:, :, 1:3, s) - sGND.avg_sim(:, :, 4:6, s), [3, 4]), 'Colormap', color_map, 'ColorLimits', color_limits * 0.5);
-h4.Title = 'Pearson r similarity for matched - same valence';
-h4.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h4.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
-h4.XLabel = 'Retrieval';
-h4.YLabel = 'Encoding';
+h4 = EmoRecap2_plot_heatmap(sGND, {1:3, 4:6}, color_limits*0.5, sub_nums, 'Pearson r similarity for matched - same valence');
 
 return;
+
+
+%% PLOT BY VALENCE
+
+close all;
+
+%Heatmap properties
+color_limits = [-0.1, 0.1];
+
+figure;
+h1 = EmoRecap2_plot_heatmap(sGND, 1, color_limits, sub_nums, 'Pearson r similarity for POS matched items');
+
+figure;
+h2 = EmoRecap2_plot_heatmap(sGND, 2, color_limits, sub_nums, 'Pearson r similarity for NEU matched items');
+
+figure;
+h3 = EmoRecap2_plot_heatmap(sGND, 3, color_limits, sub_nums, 'Pearson r similarity for NEG matched items');
+
+figure;
+h5 = EmoRecap2_plot_heatmap(sGND, {1, 2}, color_limits*0.5, sub_nums, 'Pearson r similarity for POS - NEU matched items');
+
+figure;
+h6 = EmoRecap2_plot_heatmap(sGND, {3, 2}, color_limits*0.5, sub_nums, 'Pearson r similarity for NEG - NEU matched items');
+
+figure;
+h7 = EmoRecap2_plot_heatmap(sGND, {3, 1}, color_limits*0.5, sub_nums, 'Pearson r similarity for NEG - POS matched items');
+
 
 
 %% EXPLORE FREQUENCY PROPERTIES OF SIMILARITY
@@ -63,12 +69,12 @@ close all;
 set(0, 'DefaulttextInterpreter', 'none'); %remove weird formatting with underscores
 
 %parameters
-s = 1;
-sub_id = sGND.indiv_subnames{s};
+sub_nums = 1;
+sub_id = sGND.indiv_subnames{sub_nums};
 time_pt = 220;
 
 %Get difference between id match and valence match
-sim_diff = squeeze(mean(sGND.avg_sim(:, :, 1:3, s), 3)) - squeeze(mean(sGND.avg_sim(:, :, 4:6, s), 3));
+sim_diff = squeeze(mean(sGND.avg_sim(:, :, 1:3, sub_nums), 3)) - squeeze(mean(sGND.avg_sim(:, :, 4:6, sub_nums), 3));
 
 %find index for time point
 [~, idx] = min(abs(sGND.time_pts - time_pt));
@@ -91,7 +97,7 @@ title(sprintf('%s: Spectral data of similarity for encoding %d ms', sub_id, time
 
 %Get peak of alpha for this participant;
 [ALLEEG, EEG, CURRENTSET, ALLCOM] = eeglab; %#ok<ASGLU>
-EEG = pop_loadset('filename', [sGND.indiv_subnames{s} '_postart.set'], 'filepath', fullfile(main_dir, 'EEGsets'));
+EEG = pop_loadset('filename', [sGND.indiv_subnames{sub_nums} '_postart.set'], 'filepath', fullfile(main_dir, 'EEGsets'));
 [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG,EEG, 0);
 eeglab redraw;
 pxx = NaN(30, size(EEG.data, 3));

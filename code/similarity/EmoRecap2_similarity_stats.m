@@ -16,7 +16,7 @@ load(fullfile(main_dir, 'stats', 'similarity_results_LD2FI.mat'));
 %% ANALYSIS PARAMETERS
 
 %Cluster test parameters
-n_perm = 1e3;
+n_perm = 1e4;
 alpha = 0.05;
 thresh_p = 0.01;
 
@@ -51,19 +51,58 @@ h1 = EmoRecap2_plot_heatmap(sGND, {1:3, 4:6}, color_limits, 1:length(sGND.indiv_
 
 %% EFFECT OF VALENCE FOR MATCHED ITEMS
 
-color_limits = [-0.02, 0.02];
+close all;
+
+color_limits = [-0.075, 0.075];
 
 test_results = calc_Fclust(sGND.avg_sim(:, :, 1:2, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 figure;
 h1 = EmoRecap2_plot_heatmap(sGND, {1, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched POS - NEU', test_results(1).h);
+saveas(h1, fullfile(main_dir, 'stats', 'similarity_figures', 'POS-NEU_LD2FI_sigmask.tif'));
 
 test_results(2) = calc_Fclust(sGND.avg_sim(:, :, [2, 3], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 figure;
 h2 = EmoRecap2_plot_heatmap(sGND, {3, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - NEU', test_results(2).h);
+saveas(h2, fullfile(main_dir, 'stats', 'similarity_figures', 'NEG-NEU_LD2FI_sigmask.tif'));
 
 test_results(3) = calc_Fclust(sGND.avg_sim(:, :, [1, 3], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 figure;
 h3 = EmoRecap2_plot_heatmap(sGND, {3, 1}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - POS', test_results(3).h);
+saveas(h3, fullfile(main_dir, 'stats', 'similarity_figures', 'NEG-POS_LD2FI_sigmask.tif'));
+
+save(fullfile(main_dir, 'stats', 'EmoRecap2_LD2FI_valence_effects.mat'), 'test_results');
+
+%%% EXPLORE SIG CLUSTERS %%%%
+
+sig_clust_ids = test_results(2).clust_info.clust_ids;
+sig_clust_ids(~test_results(2).h) = 0;
+sig_clust_ids = array2table(sig_clust_ids);
+sig_clust_ids.Properties.RowNames = string(round(sGND.time_pts, 0));
+sig_clust_ids.Properties.VariableNames = string(round(sGND.time_pts, 0));
+writetable(sig_clust_ids, fullfile(main_dir, 'stats', 'NEG-NEU_clusters.csv'), 'WriteRowNames',true);
+for c_id = find(test_results(2).clust_info.null_test)
+    fprintf('\nCluster %d\n', c_id);
+    fprintf('p = %.3f\n', test_results(2).clust_info.pval(c_id));
+    fprintf('Encoding start = %.1f\n', sGND.time_pts(min(find(sum(test_results(2).clust_info.clust_ids == c_id, 2)))));
+    fprintf('Encoding end = %.1f\n', sGND.time_pts(max(find(sum(test_results(2).clust_info.clust_ids == c_id, 2)))));
+    fprintf('Retrieval start = %.1f\n', sGND.time_pts(min(find(sum(test_results(2).clust_info.clust_ids == c_id, 1)))));
+    fprintf('Retrieval end = %.1f\n', sGND.time_pts(max(find(sum(test_results(2).clust_info.clust_ids == c_id, 1)))));
+end
+
+sig_clust_ids = test_results(3).clust_info.clust_ids;
+sig_clust_ids(~test_results(3).h) = 0;
+sig_clust_ids = array2table(sig_clust_ids);
+sig_clust_ids.Properties.RowNames = string(round(sGND.time_pts, 0));
+sig_clust_ids.Properties.VariableNames = string(round(sGND.time_pts, 0));
+writetable(sig_clust_ids, fullfile(main_dir, 'stats', 'NEG-POS_clusters.csv'), 'WriteRowNames',true);
+for c_id = find(test_results(3).clust_info.null_test)
+    fprintf('\nCluster %d\n', c_id);
+    fprintf('p = %.3f\n', test_results(3).clust_info.pval(c_id));
+    fprintf('Encoding start = %.1f\n', sGND.time_pts(min(find(sum(test_results(3).clust_info.clust_ids == c_id, 2)))));
+    fprintf('Encoding end = %.1f\n', sGND.time_pts(max(find(sum(test_results(3).clust_info.clust_ids == c_id, 2)))));
+    fprintf('Retrieval start = %.1f\n', sGND.time_pts(min(find(sum(test_results(3).clust_info.clust_ids == c_id, 1)))));
+    fprintf('Retrieval end = %.1f\n', sGND.time_pts(max(find(sum(test_results(3).clust_info.clust_ids == c_id, 1)))));
+end
 
 
 %% VALENCE X MATCH TYPE (ID VS. VALENCE)

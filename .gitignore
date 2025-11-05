@@ -19,6 +19,7 @@
 *.docx
 *.xlsx
 *.pdf
+*.tif
 
 ### Folders to completely ignore ###
 belist/*

@@ -41,25 +41,32 @@ return;
 close all;
 
 %Heatmap properties
-color_limits = [-0.1, 0.1];
+color_limits = [-0.15, 0.15];
+sub_nums = 1:length(sGND.indiv_subnames);
 
 figure;
 h1 = EmoRecap2_plot_heatmap(sGND, 1, color_limits, sub_nums, 'Pearson r similarity for POS matched items');
+saveas(h1, fullfile(main_dir, 'stats', 'similarity_figures', 'POS_LD2FI.tif'));
 
 figure;
 h2 = EmoRecap2_plot_heatmap(sGND, 2, color_limits, sub_nums, 'Pearson r similarity for NEU matched items');
+saveas(h2, fullfile(main_dir, 'stats', 'similarity_figures', 'NEU_LD2FI.tif'));
 
 figure;
 h3 = EmoRecap2_plot_heatmap(sGND, 3, color_limits, sub_nums, 'Pearson r similarity for NEG matched items');
+saveas(h3, fullfile(main_dir, 'stats', 'similarity_figures', 'NEG_LD2FI.tif'));
 
 figure;
-h5 = EmoRecap2_plot_heatmap(sGND, {1, 2}, color_limits*0.5, sub_nums, 'Pearson r similarity for POS - NEU matched items');
+h4 = EmoRecap2_plot_heatmap(sGND, {1, 2}, color_limits*0.5, sub_nums, 'Pearson r similarity for POS - NEU matched items');
+saveas(h4, fullfile(main_dir, 'stats', 'similarity_figures', 'POS-NEU_LD2FI.tif'));
 
 figure;
-h6 = EmoRecap2_plot_heatmap(sGND, {3, 2}, color_limits*0.5, sub_nums, 'Pearson r similarity for NEG - NEU matched items');
+h5 = EmoRecap2_plot_heatmap(sGND, {3, 2}, color_limits*0.5, sub_nums, 'Pearson r similarity for NEG - NEU matched items');
+saveas(h5, fullfile(main_dir, 'stats', 'similarity_figures', 'NEG-NEU_LD2FI.tif'));
 
 figure;
-h7 = EmoRecap2_plot_heatmap(sGND, {3, 1}, color_limits*0.5, sub_nums, 'Pearson r similarity for NEG - POS matched items');
+h6 = EmoRecap2_plot_heatmap(sGND, {3, 1}, color_limits*0.5, sub_nums, 'Pearson r similarity for NEG - POS matched items');
+saveas(h6, fullfile(main_dir, 'stats', 'similarity_figures', 'NEG-POS_LD2FI.tif'));
 
 
 

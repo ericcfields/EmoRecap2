@@ -88,7 +88,7 @@ for (DV in DVs) {
 write.csv(desc_table, "results/EmoRecap2_behavioral_descriptives.csv")
 
 
-############################# VALENCE X DELAY ANOVA #############################
+######################## TEST VALENCE EFFECTS ON ALL DVS ########################
 
 all_results <- data.frame()
 for (i in 1:length(DVs)) {
@@ -101,16 +101,20 @@ for (i in 1:length(DVs)) {
   
   #Calculate pairwise follow-ups
   sp <- sqrt(mean((data %>% group_by(valence) %>% summarize_at(DV, list(variance=var)))$variance))
+  anova_table[1, 'sp'] <- sp
   #POS - NEU
   t_results <- t.test(data[data$valence=="POS", ][[DV]], data[data$valence=="NEU", ][[DV]], paired=TRUE)
+  anova_table[1, 'Mdiff_POS-NEU'] <- t_results$estimate
   anova_table[1, 'd_POS-NEU'] <- t_results$estimate / sp
   anova_table[1, 'p_POS-NEU'] <- t_results$p.value
   #NEG - NEU
   t_results <- t.test(data[data$valence=="NEG", ][[DV]], data[data$valence=="NEU", ][[DV]], paired=TRUE)
+  anova_table[1, 'Mdiff_NEG-NEU'] <- t_results$estimate
   anova_table[1, 'd_NEG-NEU'] <- t_results$estimate / sp
   anova_table[1, 'p_NEG-NEU'] <- t_results$p.value
   #POS - NEU
   t_results <- t.test(data[data$valence=="NEG", ][[DV]], data[data$valence=="POS", ][[DV]], paired=TRUE)
+  anova_table[1, 'Mdiff_NEG-POS'] <- t_results$estimate
   anova_table[1, 'd_NEG-POS'] <- t_results$estimate / sp
   anova_table[1, 'p_NEG-POS'] <- t_results$p.value
   

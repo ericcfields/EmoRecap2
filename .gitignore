@@ -20,6 +20,7 @@
 *.xlsx
 *.pdf
 *.tif
+*.Rhistory
 
 ### Folders to completely ignore ###
 belist/*

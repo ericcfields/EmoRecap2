@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 4 November 2025
+%Version Date: 7 November 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -202,7 +202,7 @@ for t = 1:length(similarity_types)
     %%%%% SAVE RESULTS %%%%%
 
     if save_results
-        output_file = fullfile(main_dir, 'stats', sprintf('similarity_results_%s.mat', similarity_type));
+        output_file = fullfile(main_dir, 'stats', 'similarity', sprintf('similarity_results_%s.mat', similarity_type));
         save(output_file, 'sGND');
     end
 

@@ -2,13 +2,13 @@
 %Explore similarity data
 %
 %Author: Eric Fields
-%Version Date: 4 November 2025
+%Version Date: 7 November 2025
 
 clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-load(fullfile(main_dir, 'stats', 'similarity_results_LD2FI.mat'));
+load(fullfile(main_dir, 'stats', 'similarity', 'similarity_results_LD2FI.mat'));
 
 
 %% PLOT BY MATCH

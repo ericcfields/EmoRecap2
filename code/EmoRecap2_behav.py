@@ -3,7 +3,7 @@
 Process behvavioral data for EmoRecap2
 
 Author: Eric Fields
-Version Date: 10 October 2025
+Version Date: 7 October 2025
 
 Copyright (c) 2025, Eric Fields
 This code is free and open source software made available under the terms of the 3-clause BSD license:
@@ -192,7 +192,7 @@ for sub_id in sub_ids:
 all_st.reset_index(drop=True, inplace=True)
 
 #Output single trial data
-all_st.to_csv(join(main_dir, 'stats', 'EmoRecap2_behav_single_trial.csv'), index=False)
+all_st.to_csv(join(main_dir, 'stats', 'behavioral', 'EmoRecap2_behav_single_trial.csv'), index=False)
 
 
 #%% CREATE SUBJECT AVERAGED DATA
@@ -258,7 +258,7 @@ for sub_id in sub_ids:
         sub_data.loc[idx, 'B'] = sd_results['B']
         
 #Output long format data
-sub_data.to_csv(join(main_dir, 'stats', 'EmoRecap2_behav_subavg_long.csv'))
+sub_data.to_csv(join(main_dir, 'stats', 'behavioral', 'EmoRecap2_behav_subavg_long.csv'))
 
 #Convert to wide format
 sub_data_wide = sub_data.reset_index()
@@ -267,4 +267,4 @@ sub_data_wide = sub_data_wide.pivot(index='sub_id', columns='valence')
 sub_data_wide.columns = ['_'.join(col) for col in sub_data_wide.columns]
 
 #Output wide format data
-sub_data_wide.to_csv(join(main_dir, 'stats', 'EmoRecap2_behav_subavg_wide.csv'))
+sub_data_wide.to_csv(join(main_dir, 'stats', 'behavioral', 'EmoRecap2_behav_subavg_wide.csv'))

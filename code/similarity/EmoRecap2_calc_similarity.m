@@ -15,8 +15,8 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-% similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec'};
-similarity_types = {'LD2FI'};
+similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec'};
+% similarity_types = {'LD2FI'};
 
 % sub_ids = {'20_EmoRecap2', '21_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
@@ -27,7 +27,7 @@ sub_ids = sub_ids(1:end-2);
 lp_filt_cutoff = 30;
 sampling_rate = 128;
 
-save_results = true;
+save_results = false;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS

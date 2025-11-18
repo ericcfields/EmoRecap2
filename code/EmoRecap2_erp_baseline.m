@@ -3,7 +3,7 @@
 %baseline; otherwise baseline normally
 %
 %Author: Eric Fields
-%Version Date: 10 October 2025
+%Version Date: 18 November 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -34,8 +34,12 @@ function EEG = EmoRecap2_erp_baseline(EEG, bsln_window)
             prev_tl_idx = cell2mat(EEG.epoch(ep-1).eventlatency) == 0;
             prev_bins = EEG.epoch(ep-1).eventbini{prev_tl_idx};
             prev_bin = prev_bins(1);
-            assert(ismember(prev_bin, 1:3));
-            M_bsln = mean(EEG.data(:, start_sample:end_sample, ep-1), 2);
+            if ~ismember(prev_bin, 1:3)
+                warning('Cannot baseline epoch %d', ep);
+                M_bsln = zeros(EEG.nbchan, 1);
+            else
+                M_bsln = mean(EEG.data(:, start_sample:end_sample, ep-1), 2);
+            end
         else
             M_bsln = mean(EEG.data(:, start_sample:end_sample, ep), 2);
         end

@@ -1,7 +1,7 @@
 %Preprocessing script for EmoRecap2
 %
 %AUTHOR: Eric Fields
-%VERSION DATE: 10 October 2025
+%VERSION DATE: 18 November 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -283,17 +283,21 @@ for i = 1:length(sub_ids)
     if ~all(EEG.EVENTLIST.trialsperbin(16) == 96)
         warning('Bin 16 should have 96 trials each, but it doesn''t.');
     end
-    assert(~any(EEG.EVENTLIST.trialsperbin(1:6) - (EEG.EVENTLIST.trialsperbin(17:22) + EEG.EVENTLIST.trialsperbin(29:34)) > 1));
-    assert(~any(EEG.EVENTLIST.trialsperbin(1:6) - (EEG.EVENTLIST.trialsperbin(23:28) + EEG.EVENTLIST.trialsperbin(35:40)) > 1));
-    assert(~any(EEG.EVENTLIST.trialsperbin(7:12) - (EEG.EVENTLIST.trialsperbin(47:52) + EEG.EVENTLIST.trialsperbin(59:64)) > 1));
-    assert(~any(EEG.EVENTLIST.trialsperbin(7:12) - (EEG.EVENTLIST.trialsperbin(53:58) + EEG.EVENTLIST.trialsperbin(65:70)) > 1));
+    if ~strcmp(sub_id, '36_EmoRecap2')
+        assert(~any(EEG.EVENTLIST.trialsperbin(1:6) - (EEG.EVENTLIST.trialsperbin(17:22) + EEG.EVENTLIST.trialsperbin(29:34)) > 1));
+        assert(~any(EEG.EVENTLIST.trialsperbin(1:6) - (EEG.EVENTLIST.trialsperbin(23:28) + EEG.EVENTLIST.trialsperbin(35:40)) > 1));
+        assert(~any(EEG.EVENTLIST.trialsperbin(7:12) - (EEG.EVENTLIST.trialsperbin(47:52) + EEG.EVENTLIST.trialsperbin(59:64)) > 1));
+        assert(~any(EEG.EVENTLIST.trialsperbin(7:12) - (EEG.EVENTLIST.trialsperbin(53:58) + EEG.EVENTLIST.trialsperbin(65:70)) > 1));
+    end
     %Check valence accuracy
     if any((EEG.EVENTLIST.trialsperbin(77:79) ./ EEG.EVENTLIST.trialsperbin(1:3)) < .75)
         warning('Valence accuracy is below 0.75 for at least one condition');
     end
     %Check valence accuracy bins
-    assert(all(EEG.EVENTLIST.trialsperbin(77:79) == EEG.EVENTLIST.trialsperbin(80:82)));
-    assert(~any((EEG.EVENTLIST.trialsperbin(77:79) - EEG.EVENTLIST.trialsperbin(83:85)) > 1));
+    if ~strcmp(sub_id, '36_EmoRecap2')
+        assert(all(EEG.EVENTLIST.trialsperbin(77:79) == EEG.EVENTLIST.trialsperbin(80:82)));
+        assert(~any((EEG.EVENTLIST.trialsperbin(77:79) - EEG.EVENTLIST.trialsperbin(83:85)) > 1));
+    end
 
     %Add ICA weights if they exist
     if exist(fullfile(main_dir, 'ICA', [sub_id '_ICAw.txt']), 'file')

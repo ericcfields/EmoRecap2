@@ -79,6 +79,7 @@ GND = erplab2GND(filt_sub_files, ...
 %Filter averages together each time point with the surrounding 2 time
 %points
 GND = decimateGND_ecf(GND, 4, 'fir', NaN, 'EmoRecap2_128Hz.GND', 0);
+GND = save_matmk(GND, 'EmoRecap2_128Hz.GND', fullfile(main_dir, 'stats', 'erp'));
 
 % Visually examine data
 gui_erp(GND)

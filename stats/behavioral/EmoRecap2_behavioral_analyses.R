@@ -7,6 +7,7 @@
 #All rights reserved.
 #This code is free and open source software made available under the 3-clause BSD license.
 
+library(MBESS)
 library(readxl)
 library(moments)
 library(readr)

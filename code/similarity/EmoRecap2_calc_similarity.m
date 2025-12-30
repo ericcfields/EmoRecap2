@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 7 November 2025
+%Version Date: 30 December 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -21,20 +21,20 @@ similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec'};
 % sub_ids = {'20_EmoRecap2', '21_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
 sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
-sub_ids = sub_ids(1:end-2);
 
-%Filtering and sampling parameters
+%Parameters
 lp_filt_cutoff = 30;
 sampling_rate = 128;
+chan_idx = 1:30;
 
 save_results = false;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
 
-for t = 1:length(similarity_types)
+for m = 1:length(similarity_types)
 
-    similarity_type = similarity_types{t};
+    similarity_type = similarity_types{m};
 
     %Time window for analysis
     if any(strcmp({'LD2FI_alpha', 'LD2FI_spec'}, similarity_type))
@@ -128,14 +128,14 @@ for t = 1:length(similarity_types)
     
                 %Find encoding and retrieval data based on similarity type
                 if strcmp(similarity_type, 'LD2FI')
-                    enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
-                    ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep);
+                    enc_data = EEG.data(chan_idx, start_time_idx:end_time_idx, enc_ep);
+                    ret_data = EEG.data(chan_idx, start_time_idx:end_time_idx, ret_ep);
                 elseif strcmp(similarity_type, 'LDdiff2FI')
-                    enc_data = EEG.data(1:30, start_time_idx:end_time_idx, enc_ep);
+                    enc_data = EEG.data(chan_idx, start_time_idx:end_time_idx, enc_ep);
                     %Find epoch for encoding line drawing matching the current retrieval line drawing
                     idx = find(abs(unval_match_ids(:, j)) == 3); %Find the encoding trial that matches the current retrieval trial
                     if isempty(idx)
-                        ret_data = NaN(30, n_time_pts, 1);
+                        ret_data = NaN(length(chan_idx), n_time_pts, 1);
                     else
                         %get the epoch for the matching encoding LD
                         assert(isscalar(idx));
@@ -147,16 +147,16 @@ for t = 1:length(similarity_types)
                         assert(ret_ep_ec - enc_ep_ec == 30);
                         assert(ret_item_ec == enc_item_ec);
                         %Calculate retrieval data as the difference betwen the retrieval line drawing and encoding line drawing
-                        ret_data = EEG.data(1:30, start_time_idx:end_time_idx, ret_ep) - EEG.data(1:30, start_time_idx:end_time_idx, enc_LD_ep);
+                        ret_data = EEG.data(chan_idx, start_time_idx:end_time_idx, ret_ep) - EEG.data(chan_idx, start_time_idx:end_time_idx, enc_LD_ep);
                     end
                 elseif strcmp(similarity_type, 'LD2FI_alpha')
-                    enc_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), 4);
-                    ret_data = mean(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), 4);
+                    enc_data = mean(EEG.tf.db(chan_idx, start_time_idx:end_time_idx, enc_ep, :), 4);
+                    ret_data = mean(EEG.tf.db(chan_idx, start_time_idx:end_time_idx, ret_ep, :), 4);
                 elseif strcmp(similarity_type, 'LD2FI_spec')
-                    enc_data = permute(EEG.tf.db(1:30, start_time_idx:end_time_idx, enc_ep, :), [1, 4, 2, 3]);
+                    enc_data = permute(EEG.tf.db(chan_idx, start_time_idx:end_time_idx, enc_ep, :), [1, 4, 2, 3]);
                     enc_data = reshape(enc_data, size(enc_data, 1)*size(enc_data, 2), size(enc_data, 3));
-                    ret_data = permute(EEG.tf.db(1:30, start_time_idx:end_time_idx, ret_ep, :), [1, 4, 2, 3]);
-                    ret_data = reshape(ret_data, size(ret_data, 1)*size(ret_data, 2), size(ret_data, 3)); 
+                    ret_data = permute(EEG.tf.db(chan_idx, start_time_idx:end_time_idx, ret_ep, :), [1, 4, 2, 3]);
+                    ret_data = reshape(ret_data, size(ret_data, 1)*size(ret_data, 2), size(ret_data, 3));
                 else
                     error('Unknown similarity type');
                 end
@@ -174,6 +174,7 @@ for t = 1:length(similarity_types)
         else
             assert(isequal(sGND.time_pts, EEG.times(start_time_idx:end_time_idx)));
         end
+
         %Average over subsets of trials for each time point
         sGND.bins = {'POS_id_match', 'NEU_id_match', 'NEG_id_match', 'POS_val_match', 'NEU_val_match', 'NEG_val_match', 'ALL_val_diff'};
         for t1 = 1:n_time_pts

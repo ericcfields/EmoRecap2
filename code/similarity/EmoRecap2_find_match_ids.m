@@ -2,7 +2,7 @@
 %relationship for every combination of encoding and retrieval epoch
 %
 %Author: Eric Fields
-%Version Date: 31 October 2025
+%Version Date: 30 December 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -65,8 +65,6 @@ function [enc_FI_ep, ret_LD_ep, match_ids, unval_match_ids] = EmoRecap2_find_mat
                 %assert(ismember(ret_val, 1:3)); assert(ismember(ret_unique, 1:96));
         
                 %Figure out matching relationship
-                %same image = 2; same valence = 1; different valence = 0
-                %negative numbers indicate trial was rejected for artifact
                 if enc_val == ret_val
                     if enc_unique == ret_unique
                         match_ids(i, j) = 3 + 10*enc_val;

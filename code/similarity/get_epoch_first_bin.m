@@ -1,5 +1,4 @@
-%Get the bins for a given epoch in an EEGLAB dataset with ERPLAB bin
-%and epoching
+%Get the bins for a given epoch in an EEGLAB dataset with ERPLAB bin and epoching
 %
 %Author: Eric Fields
 %Version Date: 31 October 2025

@@ -27,7 +27,7 @@ lp_filt_cutoff = 30;
 sampling_rate = 128;
 chan_idx = 1:30;
 
-save_results = false;
+save_results = true;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS

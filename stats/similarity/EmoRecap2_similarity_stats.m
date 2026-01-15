@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 7 November 2025
+%Version Date: 15 January 2025
 
 eeglab;
 
@@ -55,16 +55,19 @@ close all;
 
 color_limits = [-0.075, 0.075];
 
+%POS VS. NEU
 test_results = calc_Fclust(sGND.avg_sim(:, :, 1:2, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 figure;
 h1 = EmoRecap2_plot_heatmap(sGND, {1, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched POS - NEU', test_results(1).h);
 saveas(h1, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', 'POS-NEU_LD2FI_sigmask.tif'));
 
+%NEG VS. NEU
 test_results(2) = calc_Fclust(sGND.avg_sim(:, :, [2, 3], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 figure;
 h2 = EmoRecap2_plot_heatmap(sGND, {3, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - NEU', test_results(2).h);
 saveas(h2, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', 'NEG-NEU_LD2FI_sigmask.tif'));
 
+%NEG VS. POS
 test_results(3) = calc_Fclust(sGND.avg_sim(:, :, [1, 3], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 figure;
 h3 = EmoRecap2_plot_heatmap(sGND, {3, 1}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - POS', test_results(3).h);
@@ -73,6 +76,7 @@ saveas(h3, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', 'NEG-
 save(fullfile(main_dir, 'stats', 'similarity', 'EmoRecap2_LD2FI_valence_effects.mat'), 'test_results');
 
 %%% EXPLORE SIG CLUSTERS %%%%
+
 
 sig_clust_ids = test_results(2).clust_info.clust_ids;
 sig_clust_ids(~test_results(2).h) = 0;
@@ -89,6 +93,7 @@ for c_id = find(test_results(2).clust_info.null_test)
     fprintf('Retrieval end = %.1f\n', sGND.time_pts(max(find(sum(test_results(2).clust_info.clust_ids == c_id, 1)))));
 end
 
+fprintf('\n\nNEG vs. POS\n')
 sig_clust_ids = test_results(3).clust_info.clust_ids;
 sig_clust_ids(~test_results(3).h) = 0;
 sig_clust_ids = array2table(sig_clust_ids);

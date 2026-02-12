@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 30 December 2025
+%Version Date: 12 February 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -15,10 +15,10 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec'};
-% similarity_types = {'LD2FI'};
+%similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec'};
+similarity_types = {'LD2FI_freq'};
 
-% sub_ids = {'20_EmoRecap2', '21_EmoRecap2'};
+% sub_ids = {'20_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
 sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
 
@@ -26,6 +26,7 @@ sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub
 lp_filt_cutoff = 30;
 sampling_rate = 128;
 chan_idx = 1:30;
+n_chan = length(chan_idx);
 
 save_results = true;
 
@@ -37,7 +38,7 @@ for m = 1:length(similarity_types)
     similarity_type = similarity_types{m};
 
     %Time window for analysis
-    if any(strcmp({'LD2FI_alpha', 'LD2FI_spec'}, similarity_type))
+    if any(strcmp({'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'}, similarity_type))
         similarity_time_window = [-500, 1800];
         n_time_pts = 295;
     else
@@ -49,7 +50,11 @@ for m = 1:length(similarity_types)
     sGND = struct;
     sGND.indiv_subnames = sub_ids;
     sGND.time_pts = NaN(1, n_time_pts);
-    sGND.avg_sim = NaN(n_time_pts, n_time_pts, 7, length(sub_ids));
+    if strcmp(similarity_type, 'LD2FI_freq')
+        sGND.avg_sim = NaN(n_chan, n_time_pts, n_time_pts, 7, length(sub_ids));
+    else
+        sGND.avg_sim = NaN(n_time_pts, n_time_pts, 7, length(sub_ids));
+    end
     sGND.bin_counts = NaN(length(sub_ids), 7);
     
     tic;
@@ -73,6 +78,9 @@ for m = 1:length(similarity_types)
         elseif strcmp(similarity_type, 'LD2FI_spec')
             EEG = get_tf_eeg(EEG, [4:12 14:2:30], 7, [], false, [-500, -200]);
             [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
+        elseif strcmp(similarity_type, 'LD2FI_freq')
+            EEG = get_tf_eeg(EEG, [4:12 14:2:30 34:4:70], 7, [], false, [-500, -200]);
+            [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
         end
         
         %Low pass filter EEG
@@ -86,7 +94,7 @@ for m = 1:length(similarity_types)
         [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
     
         %Downsample tf
-        if ismember(similarity_type, {'LD2FI_spec', 'LD2FI_alpha'})
+        if ismember(similarity_type, {'LD2FI_spec', 'LD2FI_alpha', 'LD2FI_freq'})
             dsmpl_idx = ismember(EEG.tf.time_pts, EEG.times);
             EEG.tf.time_pts = EEG.tf.time_pts(dsmpl_idx);
             EEG.tf.power = EEG.tf.power(:, dsmpl_idx, :, :);
@@ -98,6 +106,7 @@ for m = 1:length(similarity_types)
         [~, start_time_idx] = min(abs(EEG.times - similarity_time_window(1)));
         [~, end_time_idx]   = min(abs(EEG.times - similarity_time_window(2)));
         assert(n_time_pts == end_time_idx - start_time_idx + 1);
+
     
         %%%%% CALCULATE SIMILARITIES %%%%%
     
@@ -118,7 +127,15 @@ for m = 1:length(similarity_types)
         end
         
         %Calculate similarity for all pairwise combinations of time points
-        sim_vals = NaN(n_enc_trials, n_ret_trials, n_time_pts, n_time_pts, 'single');
+        if strcmp(similarity_type, 'LD2FI_freq')
+            n1 = 0; n2 = 0; n3 = 0; n4 = 0; n5 = 0; n6 = 0; n7 = 0;
+            sim = NaN(n_chan, n_time_pts, n_time_pts);
+            M1 = zeros(n_chan, n_time_pts, n_time_pts); M2 = zeros(n_chan, n_time_pts, n_time_pts); M3 = zeros(n_chan, n_time_pts, n_time_pts); 
+            M4 = zeros(n_chan, n_time_pts, n_time_pts); M5 = zeros(n_chan, n_time_pts, n_time_pts); M6 = zeros(n_chan, n_time_pts, n_time_pts); 
+            M7 = zeros(n_chan, n_time_pts, n_time_pts);
+        else
+            sim_vals = NaN(n_enc_trials, n_ret_trials, n_time_pts, n_time_pts, 'single');
+        end
         for i = 1:length(enc_FI_eps)
             for j = 1:length(ret_LD_eps)
     
@@ -135,7 +152,7 @@ for m = 1:length(similarity_types)
                     %Find epoch for encoding line drawing matching the current retrieval line drawing
                     idx = find(abs(unval_match_ids(:, j)) == 3); %Find the encoding trial that matches the current retrieval trial
                     if isempty(idx)
-                        ret_data = NaN(length(chan_idx), n_time_pts, 1);
+                        ret_data = NaN(n_chan, n_time_pts, 1);
                     else
                         %get the epoch for the matching encoding LD
                         assert(isscalar(idx));
@@ -157,12 +174,38 @@ for m = 1:length(similarity_types)
                     enc_data = reshape(enc_data, size(enc_data, 1)*size(enc_data, 2), size(enc_data, 3));
                     ret_data = permute(EEG.tf.db(chan_idx, start_time_idx:end_time_idx, ret_ep, :), [1, 4, 2, 3]);
                     ret_data = reshape(ret_data, size(ret_data, 1)*size(ret_data, 2), size(ret_data, 3));
+                elseif strcmp(similarity_type, 'LD2FI_freq')
+                    enc_data = squeeze(EEG.tf.db(chan_idx, start_time_idx:end_time_idx, enc_ep, :));
+                    enc_data = permute(enc_data, [3, 2, 1]);
+                    ret_data = squeeze(EEG.tf.db(chan_idx, start_time_idx:end_time_idx, ret_ep, :));
+                    ret_data = permute(ret_data, [3, 2, 1]);
                 else
                     error('Unknown similarity type');
                 end
     
                 %Calculate simiarlity
-                sim_vals(i, j, :, :) = corr(enc_data, ret_data);
+                if strcmp(similarity_type, 'LD2FI_freq')
+                    for c = 1:n_chan
+                        sim(c, :, :) = corr(enc_data(:, :, c), ret_data(:, :, c));
+                    end
+                    if match_ids(i, j) == 13
+                        [M1, n1] = cummean(sim, M1, n1);
+                    elseif match_ids(i, j) == 23
+                        [M2, n2] = cummean(sim, M2, n2);
+                    elseif match_ids(i, j) == 33
+                        [M3, n3] = cummean(sim, M3, n3);
+                    elseif match_ids(i, j) == 12
+                        [M4, n4] = cummean(sim, M4, n4);
+                    elseif match_ids(i, j) == 22
+                        [M5, n5] = cummean(sim, M5, n5);
+                    elseif match_ids(i, j) == 32
+                        [M6, n6] = cummean(sim, M6, n6);
+                    elseif match_ids(i, j) == 1
+                        [M7, n7] = cummean(sim, M7, n7);
+                    end
+                else
+                    sim_vals(i, j, :, :) = corr(enc_data, ret_data);
+                end
     
             end
         end
@@ -177,23 +220,40 @@ for m = 1:length(similarity_types)
 
         %Average over subsets of trials for each time point
         sGND.bins = {'POS_id_match', 'NEU_id_match', 'NEG_id_match', 'POS_val_match', 'NEU_val_match', 'NEG_val_match', 'ALL_val_diff'};
-        for t1 = 1:n_time_pts
-            for t2 = 1:n_time_pts
-                sim_subset = squeeze(sim_vals(:, :, t1, t2));
-                sGND.bin_counts(s, 1) = sum(match_ids==13, 'all');
-                sGND.avg_sim(t1, t2, 1, s) = mean(sim_subset(match_ids==13), "omitnan");
-                sGND.bin_counts(s, 2) = sum(match_ids==23, 'all');
-                sGND.avg_sim(t1, t2, 2, s) = mean(sim_subset(match_ids==23), "omitnan");
-                sGND.bin_counts(s, 3) = sum(match_ids==33, 'all');
-                sGND.avg_sim(t1, t2, 3, s) = mean(sim_subset(match_ids==33), "omitnan");
-                sGND.bin_counts(s, 4) = sum(match_ids==12, 'all');
-                sGND.avg_sim(t1, t2, 4, s) = mean(sim_subset(match_ids==12), "omitnan");
-                sGND.bin_counts(s, 5) = sum(match_ids==22, 'all');
-                sGND.avg_sim(t1, t2, 5, s) = mean(sim_subset(match_ids==22), "omitnan");
-                sGND.bin_counts(s, 6) = sum(match_ids==32, 'all');
-                sGND.avg_sim(t1, t2, 6, s) = mean(sim_subset(match_ids==32), "omitnan");
-                sGND.bin_counts(s, 7) = sum(match_ids==1, 'all');
-                sGND.avg_sim(t1, t2, 7, s) = mean(sim_subset(match_ids==1), "omitnan");
+        if strcmp(similarity_type, 'LD2FI_freq')
+            sGND.bin_counts(s, 1) = n1;
+            sGND.avg_sim(:, :, :, 1, s) = M1;
+            sGND.bin_counts(s, 2) = n2;
+            sGND.avg_sim(:, :, :, 2, s) = M2;
+            sGND.bin_counts(s, 3) = n3;
+            sGND.avg_sim(:, :, :, 3, s) = M3;
+            sGND.bin_counts(s, 4) = n4;
+            sGND.avg_sim(:, :, :, 4, s) = M4;
+            sGND.bin_counts(s, 5) = n5;
+            sGND.avg_sim(:, :, :, 5, s) = M5;
+            sGND.bin_counts(s, 6) = n6;
+            sGND.avg_sim(:, :, :, 6, s) = M6;
+            sGND.bin_counts(s, 7) = n7;
+            sGND.avg_sim(:, :, :, 7, s) = M7;
+        else
+            for t1 = 1:n_time_pts
+                for t2 = 1:n_time_pts
+                    sim_subset = squeeze(sim_vals(:, :, t1, t2));
+                    sGND.bin_counts(s, 1) = sum(match_ids==13, 'all');
+                    sGND.avg_sim(t1, t2, 1, s) = mean(sim_subset(match_ids==13), "omitnan");
+                    sGND.bin_counts(s, 2) = sum(match_ids==23, 'all');
+                    sGND.avg_sim(t1, t2, 2, s) = mean(sim_subset(match_ids==23), "omitnan");
+                    sGND.bin_counts(s, 3) = sum(match_ids==33, 'all');
+                    sGND.avg_sim(t1, t2, 3, s) = mean(sim_subset(match_ids==33), "omitnan");
+                    sGND.bin_counts(s, 4) = sum(match_ids==12, 'all');
+                    sGND.avg_sim(t1, t2, 4, s) = mean(sim_subset(match_ids==12), "omitnan");
+                    sGND.bin_counts(s, 5) = sum(match_ids==22, 'all');
+                    sGND.avg_sim(t1, t2, 5, s) = mean(sim_subset(match_ids==22), "omitnan");
+                    sGND.bin_counts(s, 6) = sum(match_ids==32, 'all');
+                    sGND.avg_sim(t1, t2, 6, s) = mean(sim_subset(match_ids==32), "omitnan");
+                    sGND.bin_counts(s, 7) = sum(match_ids==1, 'all');
+                    sGND.avg_sim(t1, t2, 7, s) = mean(sim_subset(match_ids==1), "omitnan");
+                end
             end
         end
     

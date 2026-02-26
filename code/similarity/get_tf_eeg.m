@@ -10,7 +10,7 @@
 %                  excluding phase can help when datasets are too large
 %                  {default: false}
 % db_bsln        - array giving the start time and end time of the baseline
-%                  window to use for decibel calculation if false, decibel
+%                  window to use for decibel calculation; if false, decibel
 %                  is not calculated; if empty, the entire time window is used
 %                  {default: db is not calculated}
 %

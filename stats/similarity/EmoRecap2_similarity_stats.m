@@ -10,22 +10,27 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-load(fullfile(main_dir, 'stats', 'similarity', 'similarity_results_LD2FI.mat'));
+similarity_type = 'LD2FI_freq';
+load(fullfile(main_dir, 'stats', 'similarity', sprintf('similarity_results_%s.mat', similarity_type)));
 
 
 %% ANALYSIS PARAMETERS
 
 %Cluster test parameters
-n_perm = 1e4;
+n_perm = 1e3;
 alpha = 0.05;
-thresh_p = 0.01;
+thresh_p = 0.05;
 
 %Create "channel neighbor" matrix
-chan_hood = zeros(length(sGND.time_pts));
-for i = 1:length(sGND.time_pts)
-    for j = 1:length(sGND.time_pts)
-        if abs(i - j) <= 1
-            chan_hood(i,j) = 1;
+if strcmp(similarity_type, 'LD2FI_freq')
+    chan_hood = spatial_neighbors(sGND.chanlocs, 0.085);
+else
+    chan_hood = zeros(length(sGND.time_pts));
+    for i = 1:length(sGND.time_pts)
+        for j = 1:length(sGND.time_pts)
+            if abs(i - j) <= 1
+                chan_hood(i,j) = 1;
+            end
         end
     end
 end
@@ -34,19 +39,39 @@ end
 %% MATCH ID VS. VALENCE MATCH
 
 %Get data
-data(:, :, 1, :) = mean(sGND.avg_sim(:, :, 1:3, :), 3);
-data(:, :, 2, :) = mean(sGND.avg_sim(:, :, 4:6, :), 3);
-data(:, :, 3, :) = sGND.avg_sim(:, :, 7, :);
+if strcmp(similarity_type, 'LD2FI_freq')
 
-%Calculate cluster test
-test_results = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
-test_results(2) = calc_Fclust(data(:, :, 1:2, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+    %Get data
+    data(:, :, :, 1, :) = mean(sGND.avg_sim(:, :, :, 1:3, :), 4);
+    data(:, :, :, 2, :) = mean(sGND.avg_sim(:, :, :, 4:6, :), 4);
+    data(:, :, :, 3, :) = sGND.avg_sim(:, :, :, 7, :);
 
-%%% PLOT %%%
+    %Calculate cluster test
+    tic;
+    test_results = calc_Fclust_tf(data, [], 4, n_perm, alpha, chan_hood, thresh_p);
+    test_results(2) = calc_Fclust_tf(data(:, :, :, 1:2, :), [], 4, n_perm, alpha, chan_hood, thresh_p);
+    toc;
 
-color_limits = [-0.02, 0.02];
-figure;
-h1 = EmoRecap2_plot_heatmap(sGND, {1:3, 4:6}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched - same valence', test_results(2).h);
+    return;
+
+else
+
+    %Get data
+    data(:, :, 1, :) = mean(sGND.avg_sim(:, :, 1:3, :), 3);
+    data(:, :, 2, :) = mean(sGND.avg_sim(:, :, 4:6, :), 3);
+    data(:, :, 3, :) = sGND.avg_sim(:, :, 7, :);
+
+    %Calculate cluster test
+    test_results = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+    test_results(2) = calc_Fclust(data(:, :, 1:2, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+    %%% PLOT %%%
+
+    color_limits = [-0.02, 0.02];
+    figure;
+    h1 = EmoRecap2_plot_heatmap(sGND, {1:3, 4:6}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched - same valence', test_results(2).h);
+
+end
 
 
 %% EFFECT OF VALENCE FOR MATCHED ITEMS

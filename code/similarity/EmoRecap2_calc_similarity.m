@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 12 February 2025
+%Version Date: 26 February 2025
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -50,6 +50,7 @@ for m = 1:length(similarity_types)
     sGND = struct;
     sGND.indiv_subnames = sub_ids;
     sGND.time_pts = NaN(1, n_time_pts);
+    sGND.chanlocs = [];
     if strcmp(similarity_type, 'LD2FI_freq')
         sGND.avg_sim = NaN(n_chan, n_time_pts, n_time_pts, 7, length(sub_ids));
     else
@@ -214,8 +215,10 @@ for m = 1:length(similarity_types)
     
         if s == 1
             sGND.time_pts = EEG.times(start_time_idx:end_time_idx);
+            sGND.chanlocs = EEG.chanlocs(chan_idx);
         else
             assert(isequal(sGND.time_pts, EEG.times(start_time_idx:end_time_idx)));
+            assert(isequal(sGND.chanlocs, EEG.chanlocs(chan_idx)));
         end
 
         %Average over subsets of trials for each time point
@@ -264,7 +267,7 @@ for m = 1:length(similarity_types)
 
     if save_results
         output_file = fullfile(main_dir, 'stats', 'similarity', sprintf('similarity_results_%s.mat', similarity_type));
-        save(output_file, 'sGND');
+        save(output_file, 'sGND', '-v7.3');
     end
 
 end

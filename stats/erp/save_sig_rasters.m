@@ -6,12 +6,12 @@
 % t           - test number in the GND
 % save_dir    - directory to save raster figures
 % file_prefix - prefix for raster figure files
-% filtype     - image type
+% filetype    - image type
 %
 %Author:Eric Fields
-%Version Date: 8 April 2025
+%Version Date: 26 March 2026
 
-%Copyright (c) 2025, Eric Fields
+%Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
 %of the 3-clause BSD license:
 %https://opensource.org/licenses/BSD-3-Clause

@@ -3,7 +3,7 @@
 Make bar graphs of memory results for EmoRecap2
 
 Author:Eric Fields
-Version Date: 16 November 2025
+Version Date: 26 March 2026
 """
 
 from os.path import join
@@ -55,7 +55,7 @@ for DV in DVs:
     
     plt.figure()
     
-    fig = sns.boxplot(data=sdata, x='valence', y=DV,
+    fig = sns.boxplot(data=sdata, x='valence', y=DV, hue='valence',
                       palette=['dimgray', 'cornflowerblue', 'firebrick'],
                        whis=(5, 95), fliersize=0, showmeans=True,
                        meanprops={'marker': 's',
@@ -63,9 +63,9 @@ for DV in DVs:
                                   'markeredgecolor':'lime',
                                   'markersize':'6'})
     
-    sns.stripplot(x='valence', y=DV,
+    sns.stripplot(x='valence', y=DV, hue='valence',
                   palette=['dimgray', 'cornflowerblue', 'firebrick'],
-                  edgecolor='gray', linewidth=1,
+                  edgecolor='darkgray', linewidth=1,
                   data=sdata, dodge=False, alpha=0.6, ax=fig)
     
     #Labels
@@ -82,7 +82,10 @@ for DV in DVs:
         plt.yticks(np.arange(0, 3.01, 1))
     elif DV in ['Az', 'A']:
         plt.yticks(np.arange(0.5, 1.01, 0.1))
-        
+    elif DV == 'dprime':
+        plt.yticks(np.arange(0, 5, 0.5))
+    elif DV == 'c':
+        plt.yticks(np.arange(-1.5, 1.51, 0.5))
         
         
     plt.show()

@@ -33,7 +33,7 @@ for i =  1:length(sub_files)
     %Skip existing filtered sets
     filt_setname = sprintf('%s_%dHzLP.erp', sub_id, lp_thresh);
     if exist(fullfile(erp_dir, filt_setname), 'file') && ~overwrite
-        %fprintf('\n%s already exists (skipping)\n', filt_setname);
+        fprintf('\n%s already exists (skipping)\n', filt_setname);
         continue;
     end
 
@@ -73,7 +73,7 @@ GND = erplab2GND(filt_sub_files, ...
                  'exclude_chans', {'VEOG', 'HEOG', 'blink'}, ...
                  'exp_name', 'EmoRecap2', ...
                  'out_fname', 'EmoRecap2.GND', ...
-                 'bsln', NaN);
+                 'bsln', [-200, -1]);
 
 %Downsample the data in the GND from 512Hz to 128 Hz using boxcar filter
 %Filter averages together each time point with the surrounding 2 time

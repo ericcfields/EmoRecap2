@@ -3,6 +3,11 @@
 %Author: Eric Fields
 %Version Date: 8 November 2025
 
+%Copyright (c) 2025, Eric Fields
+%This code is free and open source software made available under the terms 
+%of the 3-clause BSD license:
+%https://opensource.org/licenses/BSD-3-Clause
+
 function GND = EmoRecap2_cluster_oneway(GND, bins, factor_name, time_wind, chans, file_prefix)
 
     %Parameters

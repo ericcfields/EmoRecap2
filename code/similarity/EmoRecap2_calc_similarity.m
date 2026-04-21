@@ -1,9 +1,9 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 26 February 2025
+%Version Date: 21 April 2026
 
-%Copyright (c) 2025, Eric Fields
+%Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
 %of the 3-clause BSD license:
 %https://opensource.org/licenses/BSD-3-Clause
@@ -15,7 +15,7 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-%similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec'};
+%similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
 similarity_types = {'LD2FI_freq'};
 
 % sub_ids = {'20_EmoRecap2'};
@@ -48,9 +48,11 @@ for m = 1:length(similarity_types)
 
     %Pre-allocate
     sGND = struct;
+    sGND.similarity_type = similarity_type;
     sGND.indiv_subnames = sub_ids;
     sGND.time_pts = NaN(1, n_time_pts);
     sGND.chanlocs = [];
+    sGND.frequencies = [];
     if strcmp(similarity_type, 'LD2FI_freq')
         sGND.avg_sim = NaN(n_chan, n_time_pts, n_time_pts, 7, length(sub_ids));
     else
@@ -71,16 +73,24 @@ for m = 1:length(similarity_types)
         %Load data
         EEG = pop_loadset('filename', [sub_id '_postart.set'], 'filepath', fullfile(main_dir, 'EEGsets'));
         [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG);
+
+        %Strip impedance data so that chanlocs match
+        EEG.chanlocs = rmfield(EEG.chanlocs, 'impedance');
+        EEG.chanlocs = rmfield(EEG.chanlocs, 'median_impedance');
+        [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
     
         %Get ERSP
         if strcmp(similarity_type, 'LD2FI_alpha')
-            EEG = get_tf_eeg(EEG, 8:12, 5, [], false, [-500, -200]);
+            sGND.frequencies = 8:12;
+            EEG = get_tf_eeg(EEG, sGND.frequencies, 5, [], false, [-500, -200]);
             [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
         elseif strcmp(similarity_type, 'LD2FI_spec')
-            EEG = get_tf_eeg(EEG, [4:12 14:2:30], 7, [], false, [-500, -200]);
+            sGND.frequencies = [4:12 14:2:30];
+            EEG = get_tf_eeg(EEG, sGND.frequencies, 7, [], false, [-500, -200]);
             [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
         elseif strcmp(similarity_type, 'LD2FI_freq')
-            EEG = get_tf_eeg(EEG, [4:12 14:2:30 34:4:70], 7, [], false, [-500, -200]);
+            sGND.frequencies = [4:12 14:2:30 34:4:70];
+            EEG = get_tf_eeg(EEG, sGND.frequencies, 7, [], false, [-500, -200]);
             [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
         end
         

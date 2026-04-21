@@ -1,7 +1,7 @@
 %Convenience function to plot a heatmap of similarity values
 %
 %Author: Eric Fields
-%Version Date: 5 November 2025
+%Version Date: 7 April 2026
 %
 %INPUTS
 % sGND - sGND variable with similarity data
@@ -50,11 +50,12 @@ function hm = EmoRecap2_plot_heatmap(sGND, bins, color_limits, sub_nums, title, 
         plot_data(~sig_mask) = NaN;
     end
 
-    hm = heatmap(time_pts, time_pts, plot_data, 'Colormap', color_map, 'ColorLimits', color_limits, 'MissingDataColor',[1, 1, 1]);
+    hm = heatmap(time_pts, time_pts, plot_data, 'Colormap', color_map, 'ColorLimits', color_limits, 'MissingDataColor',[0.9, 0.9, 0.9]);
     hm.Title = title;
     hm.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
     hm.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
     hm.XLabel = 'Retrieval';
     hm.YLabel = 'Encoding';
+    hm.GridVisible = 'off';
 
 end

@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 21 April 2026
+%Version Date: 22 April 2026
 
 eeglab;
 
@@ -72,7 +72,7 @@ else
 
     %%% PLOT %%%
 
-    color_limits = [-0.15, 0.15];
+    color_limits = [-0.2, 0.2];
     figure;
     h1a = EmoRecap2_plot_heatmap(sGND, 4:6, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for valence matched trials');
     saveas(h1a, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('ValenceMatch_%s.tif', similarity_type)));
@@ -95,6 +95,20 @@ end
 
 
 %% EFFECT OF VALENCE FOR MATCHED ITEMS
+
+
+
+%Plot similarity by valence
+color_limits = [-0.2, 0.2];
+figure;
+h_pos = EmoRecap2_plot_heatmap(sGND, 1, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for POS');
+saveas(h_pos, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('POS_%s.tif', similarity_type)));
+figure;
+h_neu = EmoRecap2_plot_heatmap(sGND, 2, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for NEU');
+saveas(h_neu, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('NEU_%s.tif', similarity_type)));
+figure;
+h_neg = EmoRecap2_plot_heatmap(sGND, 3, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for NEG');
+saveas(h_neg, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('NEG_%s.tif', similarity_type)));
 
 color_limits = [-0.1, 0.1];
 

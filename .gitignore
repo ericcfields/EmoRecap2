@@ -30,6 +30,7 @@ ERPsets/*
 psychopy/*
 *__pycache__*
 stats/**/results/*
+stats/**/figures/*
 **/old/*
 
 ### File subsets in folder to ignore ###

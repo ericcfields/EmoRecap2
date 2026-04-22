@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 7 April 2026
+%Version Date: 21 April 2026
 
 eeglab;
 
@@ -11,13 +11,13 @@ clearvars; close all;
 main_dir = EmoRecap2_main_dir();
 
 similarity_type = 'LD2FI';
-load(fullfile(main_dir, 'stats', 'similarity', sprintf('similarity_results_%s.mat', similarity_type)));
+load(fullfile(main_dir, 'stats', 'similarity', 'data', sprintf('similarity_results_%s.mat', similarity_type)));
 
 
 %% ANALYSIS PARAMETERS
 
 %Cluster test parameters
-n_perm = 1e3;
+n_perm = 1e4;
 alpha = 0.05;
 thresh_p = 0.01;
 
@@ -52,7 +52,7 @@ if strcmp(similarity_type, 'LD2FI_freq')
     test_results(2) = calc_Fclust_tf(data(:, :, :, 1:2, :), [], 4, n_perm, alpha, chan_hood, thresh_p);
     toc;
 
-    save(fullfile(main_dir, 'stats', 'similarity', sprintf('EmoRecap2_MassUniResults_MatchTest_%s', similarity_type)), 'test_results');
+    save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_MatchTest_%s', similarity_type)), 'test_results');
 
     return;
 
@@ -67,28 +67,28 @@ else
     test_results = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
     test_results(2) = calc_Fclust(data(:, :, 1:2, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 
-    save(fullfile(main_dir, 'stats', 'similarity', sprintf('EmoRecap2_MassUniResults_MatchTest_%s', similarity_type)), 'test_results');
-    %load(fullfile(main_dir, 'stats', 'similarity', sprintf('EmoRecap2_MassUniResults_MatchTest_%s', similarity_type)));
+    save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_MatchTest_%s', similarity_type)), 'test_results');
+    %load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_MatchTest_%s', similarity_type)));
 
     %%% PLOT %%%
 
     color_limits = [-0.15, 0.15];
     figure;
     h1a = EmoRecap2_plot_heatmap(sGND, 4:6, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for valence matched trials');
-    saveas(h1a, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', sprintf('ValenceMatch_%s.tif', similarity_type)));
+    saveas(h1a, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('ValenceMatch_%s.tif', similarity_type)));
 
     figure;
-    h1b = EmoRecap2_plot_heatmap(sGND, 1:3, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for valence matched trials');
-    saveas(h1b, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', sprintf('ItemMatch_%s.tif', similarity_type)));
+    h1b = EmoRecap2_plot_heatmap(sGND, 1:3, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for item matched trials');
+    saveas(h1b, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('ItemMatch_%s.tif', similarity_type)));
 
     color_limits = [-0.04, 0.04];
     figure;
-    h1c = EmoRecap2_plot_heatmap(sGND, {1:3, 4:6}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched - same valence');
-    saveas(h1c, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', sprintf('ItemMatch-ValenceMatch_%s.tif', similarity_type)));
+    h1c = EmoRecap2_plot_heatmap(sGND, {1:3, 4:6}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for item matched - valence matched');
+    saveas(h1c, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('ItemMatch-ValenceMatch_%s.tif', similarity_type)));
     if any(test_results(2).h, 'all')
         figure;
-        h1d = EmoRecap2_plot_heatmap(sGND, {1:3, 4:6}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched - same valence', test_results(2).h);
-        saveas(h1d, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', sprintf('ItemMatch-ValenceMatch_%s_sigmask.tif', similarity_type)));
+        h1d = EmoRecap2_plot_heatmap(sGND, {1:3, 4:6}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for itme matched - valence matched', test_results(2).h);
+        saveas(h1d, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('ItemMatch-ValenceMatch_%s_sigmask.tif', similarity_type)));
     end
 
 end
@@ -99,40 +99,40 @@ end
 color_limits = [-0.1, 0.1];
 
 %POS VS. NEU
-test_results = calc_Fclust(sGND.avg_sim(:, :, 1:2, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+test_results = calc_Fclust(sGND.avg_sim(:, :, [1, 2], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 figure;
 h2a = EmoRecap2_plot_heatmap(sGND, {1, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched POS - NEU');
-saveas(h2a, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', 'POS-NEU_LD2FI.tif'));
+saveas(h2a, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('POS-NEU_%s.tif', similarity_type)));
 if any(test_results(1).h, 'all')
     figure;
     h2b = EmoRecap2_plot_heatmap(sGND, {1, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched POS - NEU', test_results(1).h);
-    saveas(h2b, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', 'POS-NEU_LD2FI_sigmask.tif'));
+    saveas(h2b, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('POS-NEU_%s_sigmask.tif', similarity_type)));
 end
 
 %NEG VS. NEU
 test_results(2) = calc_Fclust(sGND.avg_sim(:, :, [2, 3], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 figure;
 h3a = EmoRecap2_plot_heatmap(sGND, {3, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - NEU');
-saveas(h3a, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', 'NEG-NEU_LD2FI.tif'));
+saveas(h3a, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('NEG-NEU_%s.tif', similarity_type)));
 if any(test_results(2).h, 'all')
     figure;
     h3b = EmoRecap2_plot_heatmap(sGND, {3, 2}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - NEU', test_results(2).h);
-    saveas(h3b, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', 'NEG-NEU_LD2FI_sigmask.tif'));
+    saveas(h3b, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('NEG-NEU_%s_sigmask.tif', similarity_type)));
 end
 
 %NEG VS. POS
 test_results(3) = calc_Fclust(sGND.avg_sim(:, :, [1, 3], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
 figure;
 h4a = EmoRecap2_plot_heatmap(sGND, {3, 1}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - POS');
-saveas(h4a, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', 'NEG-POS_LD2FI.tif'));
+saveas(h4a, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('NEG-POS_%s.tif', similarity_type)));
 if any(test_results(3).h, 'all')
     figure;
     h4b = EmoRecap2_plot_heatmap(sGND, {3, 1}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for matched NEG - POS', test_results(3).h);
-    saveas(h4b, fullfile(main_dir, 'stats', 'similarity', 'similarity_figures', 'NEG-POS_LD2FI_sigmask.tif'));
+    saveas(h4b, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('NEG-POS_%s_sigmask.tif', similarity_type)));
 end
 
-save(fullfile(main_dir, 'stats', 'similarity', sprintf('EmoRecap2_MassUniResults_ValenceTest_%s', similarity_type)), 'test_results');
-load(fullfile(main_dir, 'stats', 'similarity', sprintf('EmoRecap2_MassUniResults_ValenceTest_%s', similarity_type)));
+save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_ValenceTest_%s', similarity_type)), 'test_results');
+%load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_ValenceTest_%s', similarity_type)));
 
 
 %%% EXPLORE SIG CLUSTERS %%%%
@@ -143,7 +143,7 @@ sig_clust_ids(~test_results(2).h) = 0;
 sig_clust_ids = array2table(sig_clust_ids);
 sig_clust_ids.Properties.RowNames = string(round(sGND.time_pts, 0));
 sig_clust_ids.Properties.VariableNames = string(round(sGND.time_pts, 0));
-writetable(sig_clust_ids, fullfile(main_dir, 'stats', 'similarity', 'NEG-NEU_clusters.csv'), 'WriteRowNames',true);
+writetable(sig_clust_ids, fullfile(main_dir, 'stats', 'similarity', 'results', 'NEG-NEU_clusters.csv'), 'WriteRowNames',true);
 for c_id = find(test_results(2).clust_info.null_test)
     fprintf('\nCluster %d\n', c_id);
     fprintf('p = %.3f\n', test_results(2).clust_info.pval(c_id));
@@ -159,7 +159,7 @@ sig_clust_ids(~test_results(3).h) = 0;
 sig_clust_ids = array2table(sig_clust_ids);
 sig_clust_ids.Properties.RowNames = string(round(sGND.time_pts, 0));
 sig_clust_ids.Properties.VariableNames = string(round(sGND.time_pts, 0));
-writetable(sig_clust_ids, fullfile(main_dir, 'stats', 'similarity', 'NEG-POS_clusters.csv'), 'WriteRowNames',true);
+writetable(sig_clust_ids, fullfile(main_dir, 'stats', 'similarity', 'results', 'NEG-POS_clusters.csv'), 'WriteRowNames',true);
 for c_id = find(test_results(3).clust_info.null_test)
     fprintf('\nCluster %d\n', c_id);
     fprintf('p = %.3f\n', test_results(3).clust_info.pval(c_id));
@@ -180,4 +180,4 @@ int_data = reshape(sGND.avg_sim(:, :, 1:6, :), [n_time_pts, n_time_pts, [3, 2], 
 %Test valence x match type interaction
 test_results = calc_Fclust(int_data, [], [3, 4], n_perm, alpha, chan_hood, thresh_p);
 
-save(fullfile(main_dir, 'stats', 'similarity', sprintf('EmoRecap2_MassUniResults_ValenceXMatch_%s', similarity_type)), 'test_results');
+save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_ValenceXMatch_%s', similarity_type)), 'test_results');

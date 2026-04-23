@@ -11,9 +11,9 @@
 function GND = EmoRecap2_cluster_oneway(GND, bins, factor_name, time_wind, chans, file_prefix)
 
     %Parameters
-    n_perm = 1e3;
+    n_perm = 1e5;
     thresh_p = 0.01;
-    chan_hood = 70;
+    chan_hood = 0.085;
     
     %%%%%% MAIN EFFECT %%%%%%%
 

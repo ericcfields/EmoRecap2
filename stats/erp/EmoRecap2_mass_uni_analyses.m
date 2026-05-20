@@ -27,7 +27,7 @@ load(fullfile(mua_dir, 'EmoRecap2_128Hz.GND'), '-mat');
 %% VALENCE ANALYSIS
 
 %Define some variables
-time_windows = {[300, 1000], [0, 1100]};
+time_windows = {[200, 1000], [0, 1100]};
 chans        = {{'CP3', 'CPZ', 'CP4', 'P3', 'PZ', 'P4'}, {GND.chanlocs.labels}};
 
 for i = 1:length(time_windows)

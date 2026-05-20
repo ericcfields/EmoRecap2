@@ -120,9 +120,3 @@ plot(f, M_pxx);
 [~, f_idx] = max(M_pxx(4:end));
 fprintf('\n%s: Max frequency of EEG = %d\n\n', sub_id, f(f_idx+3));
 title(sprintf('%s: Spectral data for EEG', sub_id));
-
-
-
-%% EXPLORE ONSET DELAY
-
-%TO DO

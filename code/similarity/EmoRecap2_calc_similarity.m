@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 21 April 2026
+%Version Date: 20 May 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -16,7 +16,7 @@ clearvars; close all;
 main_dir = EmoRecap2_main_dir();
 
 %similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
-similarity_types = {'LD2FI_freq'};
+similarity_types = {'LD2FI_spec'};
 
 % sub_ids = {'20_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
@@ -85,7 +85,7 @@ for m = 1:length(similarity_types)
             EEG = get_tf_eeg(EEG, sGND.frequencies, 5, [], false, [-500, -200]);
             [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
         elseif strcmp(similarity_type, 'LD2FI_spec')
-            sGND.frequencies = [4:12 14:2:30];
+            sGND.frequencies = [4:12 14:2:30 34:4:70];
             EEG = get_tf_eeg(EEG, sGND.frequencies, 7, [], false, [-500, -200]);
             [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
         elseif strcmp(similarity_type, 'LD2FI_freq')

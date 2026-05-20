@@ -10,7 +10,7 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-similarity_type = 'LD2FI';
+similarity_type = 'LD2FI_freq';
 load(fullfile(main_dir, 'stats', 'similarity', 'data', sprintf('similarity_results_%s.mat', similarity_type)));
 
 

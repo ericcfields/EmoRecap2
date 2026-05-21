@@ -10,14 +10,14 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-similarity_type = 'LD2FI_freq';
+similarity_type = 'LD2FI';
 load(fullfile(main_dir, 'stats', 'similarity', 'data', sprintf('similarity_results_%s.mat', similarity_type)));
 
 
 %% ANALYSIS PARAMETERS
 
 %Cluster test parameters
-n_perm = 1e4;
+n_perm = 1e3;
 alpha = 0.05;
 thresh_p = 0.01;
 
@@ -95,8 +95,6 @@ end
 
 
 %% EFFECT OF VALENCE FOR MATCHED ITEMS
-
-
 
 %Plot similarity by valence
 color_limits = [-0.2, 0.2];

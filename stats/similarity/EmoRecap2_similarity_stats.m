@@ -17,7 +17,7 @@ load(fullfile(main_dir, 'stats', 'similarity', 'data', sprintf('similarity_resul
 %% ANALYSIS PARAMETERS
 
 %Cluster test parameters
-n_perm = 1e3;
+n_perm = 1e4;
 alpha = 0.05;
 thresh_p = 0.01;
 

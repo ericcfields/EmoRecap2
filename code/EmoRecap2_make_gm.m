@@ -1,7 +1,7 @@
 %Make ERP grand mean from usable subjects for EmoRecap2
 %
 %Author: Eric Fields
-%Version Date: 10 October 2025
+%Version Date: 27 May 2026
 
 %Copyright (c) 2025, Eric Fields
 %This code is free and open source software made available under the terms 

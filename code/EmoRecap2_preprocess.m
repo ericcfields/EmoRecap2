@@ -171,6 +171,7 @@ for i = 1:length(sub_ids)
     
     end
     
+    eeglab redraw; return;
     
     %% Remove Channels
     

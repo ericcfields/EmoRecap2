@@ -16,7 +16,7 @@ clearvars; close all;
 main_dir = EmoRecap2_main_dir();
 
 %similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
-similarity_types = {'LD2FI_freq', 'LD2FI_spec'};
+similarity_types = {'LD2FI'};
 
 % sub_ids = {'20_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));

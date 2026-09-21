@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 17 September 2026
+%Version Date: 21 September 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -59,6 +59,7 @@ for m = 1:length(similarity_types)
         sGND.avg_sim = NaN(n_time_pts, n_time_pts, 7, length(sub_ids));
     end
     sGND.bin_counts = NaN(length(sub_ids), 7);
+    sGND.betas = NaN(n_time_pts, n_time_pts, 4, length(sub_ids));
     
     tic;
     for s = 1:length(sub_ids)
@@ -318,20 +319,41 @@ for m = 1:length(similarity_types)
             end
 
             %Create an array that is just the item match similarity for all
-            %old retrieval trials
+            %usable old retrieval trials
             if ~isempty(enc_t) && match_ids(enc_t, ret_t) > 0
                 match_sim(ret_t, :, :) = sim_vals(enc_t, ret_t, :, :);
             end
 
         end
 
-        %Run ERS ~ vividness regression at each time pointe combo and save
-        %betas
+        %Run ERS ~ vividness regression at each time pointe combo and save betas
+        sGND.beta_bins = {'POS', 'NEU', 'NEG', 'ALL', 'POS_hits', 'NEU_hits', 'NEG_hits', 'ALL_hits'};
         vividness_ratings = behav_data{:, 'ret_trials_vividness_rating_response'};
-        sGND.betas = NaN(n_time_pts, n_time_pts);
+        X = [ones(length(vividness_ratings), 1) vividness_ratings]; %regression predictor matrix with intercept column
+        hits_idx = vividness_ratings > 0;
+        pos_idx = strcmp('POS', behav_data{:, 'valence'});
+        neu_idx = strcmp('NEU', behav_data{:, 'valence'});
+        neg_idx = strcmp('NEG', behav_data{:, 'valence'});
         for i = 1:n_time_pts
             for j = 1:n_time_pts
-                sGND.betas(i, j, s) = regress(match_sim(:, i, j), vividness_ratings);
+                %All trials
+                b = regress(match_sim(pos_idx, i, j), X(pos_idx, :));
+                sGND.betas(i, j, 1, s) = b(2);
+                b = regress(match_sim(neu_idx, i, j), X(neu_idx, :));
+                sGND.betas(i, j, 2, s) = b(2);
+                b = regress(match_sim(neg_idx, i, j), X(neg_idx, :));
+                sGND.betas(i, j, 3, s) = b(2);
+                b = regress(match_sim(:, i, j), X);
+                sGND.betas(i, j, 4, s) = b(2);
+                %Remembered trials
+                b = regress(match_sim(pos_idx & hits_idx, i, j), X(pos_idx & hits_idx, :));
+                sGND.betas(i, j, 5, s) = b(2);
+                b = regress(match_sim(neu_idx & hits_idx, i, j), X(neu_idx & hits_idx, :));
+                sGND.betas(i, j, 6, s) = b(2);          
+                b = regress(match_sim(neg_idx & hits_idx, i, j), X(neg_idx & hits_idx, :));
+                sGND.betas(i, j, 7, s) = b(2);
+                b = regress(match_sim(hits_idx, i, j), X(hits_idx, :));
+                sGND.betas(i, j, 8, s) = b(2);
             end
         end
     

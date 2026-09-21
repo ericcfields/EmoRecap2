@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 17 September 2026
+%Version Date: 21 September 2026
 
 eeglab;
 
@@ -199,4 +199,33 @@ save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_Mas
 
 %Get data
 data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 3)-1);
-data(:, :, 2, :) = sGND.betas(:, :, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data(:, :, 2, :) = sGND.betas(:, :, 4, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+
+test_results = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+color_limits = [-0.1, 0.1];
+
+
+%Time points for x- and y-axis
+time_pts = round(sGND.time_pts);
+plot_data = mean(data(:, :, 2, :), 4, 'omitmissing');
+
+figure;
+h_vivid1 = heatmap(time_pts, time_pts, plot_data, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
+h_vivid1.Title = 'Vividness to ERS betas';
+h_vivid1.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
+h_vivid1.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
+h_vivid1.XLabel = 'Retrieval';
+h_vivid1.YLabel = 'Encoding';
+h_vivid1.GridVisible = 'off';
+
+plot_data(~test_results.h) = NaN;
+
+figure;
+h_vivid2 = heatmap(time_pts, time_pts, plot_data, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
+h_vivid2.Title = 'Vividness to ERS betas';
+h_vivid2.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
+h_vivid2.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
+h_vivid2.XLabel = 'Retrieval';
+h_vivid2.YLabel = 'Encoding';
+h_vivid2.GridVisible = 'off';

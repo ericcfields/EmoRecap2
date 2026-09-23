@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 21 September 2026
+%Version Date: 22 September 2026
 
 eeglab;
 
@@ -94,7 +94,7 @@ else
 end
 
 
-%% EFFECT OF VALENCE FOR MATCHED ITEMS
+%% EFFECT OF VALENCE FOR ITEM MATCH
 
 %Plot similarity by valence
 color_limits = [-0.2, 0.2];
@@ -143,6 +143,9 @@ if any(test_results(3).h, 'all')
     saveas(h4b, fullfile(main_dir, 'stats', 'similarity', 'results', 'similarity_figures', sprintf('NEG-POS_%s_sigmask.tif', similarity_type)));
 end
 
+%Overall valence effect
+test_results(4) = calc_Fclust(sGND.avg_sim(:, :, 1:3, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+
 save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_ValenceTest_%s', similarity_type)), 'test_results');
 %load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_ValenceTest_%s', similarity_type)));
 
@@ -182,6 +185,21 @@ for c_id = find(test_results(3).clust_info.null_test)
 end
 
 
+%% EFFECT OF VALENCE FOR CATEGORY MATCH
+
+%POS VS. NEU
+test_results(1) = calc_Fclust(sGND.avg_sim(:, :, [4, 5], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%NEG VS. NEU
+test_results(2) = calc_Fclust(sGND.avg_sim(:, :, [4, 6], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%NEG VS. POS
+test_results(3) = calc_Fclust(sGND.avg_sim(:, :, [5, 6], :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%Overall valence effect
+test_results(4) = calc_Fclust(sGND.avg_sim(:, :, 4:6, :), [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+
 %% VALENCE X MATCH TYPE (ID VS. VALENCE)
 
 %Get data formatted for testing interaction
@@ -197,19 +215,44 @@ save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_Mas
 
 %% VIVIDNESS
 
-%Get data
-data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 3)-1);
+%Test all trials against zero
+data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
 data(:, :, 2, :) = sGND.betas(:, :, 4, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
-
 test_results = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
-color_limits = [-0.1, 0.1];
+%Test all trials against zero for only hits
+data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
+data(:, :, 2, :) = sGND.betas(:, :, 8, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+test_results(2) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
+%Test hits vs. misses for all trials
+% data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
+% data(:, :, 2, :) = sGND.betas(:, :, 12, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+% test_results(3) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%Test for valence differences
+data = sGND.betas(:, :, 1:3, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+test_results(4) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%Test for valence differences only for hits
+data = sGND.betas(:, :, 5:7, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+test_results(5) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%Test for valence differences in hits vs. misses
+% data = sGND.betas(:, :, 9:11, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+% test_results(6) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_Vividness2ERS_%s', similarity_type)), 'test_results');
+
+%%% PLOT %%%
+
+color_limits = [-0.05, 0.05];
 
 %Time points for x- and y-axis
 time_pts = round(sGND.time_pts);
-plot_data = mean(data(:, :, 2, :), 4, 'omitmissing');
+plot_data = mean(sGND.betas(:, :, 4, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2')), 4);
 
+%Plot vividness to ERS betas
 figure;
 h_vivid1 = heatmap(time_pts, time_pts, plot_data, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
 h_vivid1.Title = 'Vividness to ERS betas';
@@ -219,10 +262,11 @@ h_vivid1.XLabel = 'Retrieval';
 h_vivid1.YLabel = 'Encoding';
 h_vivid1.GridVisible = 'off';
 
-plot_data(~test_results.h) = NaN;
-
+%Plot significance masked vividness to ERS betas
+plot_data_sig = plot_data;
+plot_data_sig(~test_results(1).h) = NaN;
 figure;
-h_vivid2 = heatmap(time_pts, time_pts, plot_data, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
+h_vivid2 = heatmap(time_pts, time_pts, plot_data_sig, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
 h_vivid2.Title = 'Vividness to ERS betas';
 h_vivid2.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
 h_vivid2.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};

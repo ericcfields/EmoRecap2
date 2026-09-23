@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 21 September 2026
+%Version Date: 23 September 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -68,11 +68,6 @@ for m = 1:length(similarity_types)
     
         sub_id = sub_ids{s};
 
-        %TO DO: See if we can match-up behavioral-EEG data for 36
-        if strcmp(sub_id, '36_EmoRecap2')
-            continue;
-        end
-    
         %start/re-start EEGLAB
         [ALLEEG, EEG, CURRENTSET, ALLCOM] = eeglab; %#ok<ASGLU>
         
@@ -278,6 +273,11 @@ for m = 1:length(similarity_types)
 
         %%%%% VIVIDNESS ANALYSES %%%%%
 
+        %TO DO: See if we can match-up behavioral-EEG data for 36
+        if strcmp(sub_id, '36_EmoRecap2')
+            continue;
+        end
+
         %Find psychopy file
         behav_file = dir(fullfile(main_dir, 'psychopy'));
         behav_file = {behav_file.name};
@@ -290,6 +290,7 @@ for m = 1:length(similarity_types)
         %Get just old retrieval trials
         behav_data = behav_data(~isnan(behav_data{:, 'ret_trials_vividness_rating_response'}), :);
         behav_data = behav_data(strcmp(behav_data{:, 'mem_cond'}, 'old'), :);
+        %Check data
         if height(behav_data) ~= 192
             warning('There are not 192 old retrieval trials in the psychopy data for %s', sub_id);
         end
@@ -327,9 +328,11 @@ for m = 1:length(similarity_types)
         end
 
         %Run ERS ~ vividness regression at each time pointe combo and save betas
-        sGND.beta_bins = {'POS', 'NEU', 'NEG', 'ALL', 'POS_hits', 'NEU_hits', 'NEG_hits', 'ALL_hits'};
+        sGND.beta_bins = {'POS', 'NEU', 'NEG', 'ALL', 'POS_hits', 'NEU_hits', 'NEG_hits', 'ALL_hits', 'POS_binary', 'NEU_binary', 'NEG_binary', 'ALL_binary'};
         vividness_ratings = behav_data{:, 'ret_trials_vividness_rating_response'};
         X = [ones(length(vividness_ratings), 1) vividness_ratings]; %regression predictor matrix with intercept column
+        X_binary = X; 
+        X_binary(X_binary(:, 2) > 0, 2) = 1; %Change vividness predictor to a binary hit/miss predictor
         hits_idx = vividness_ratings > 0;
         pos_idx = strcmp('POS', behav_data{:, 'valence'});
         neu_idx = strcmp('NEU', behav_data{:, 'valence'});
@@ -354,6 +357,15 @@ for m = 1:length(similarity_types)
                 sGND.betas(i, j, 7, s) = b(2);
                 b = regress(match_sim(hits_idx, i, j), X(hits_idx, :));
                 sGND.betas(i, j, 8, s) = b(2);
+                %Just hits vs. miss
+                b = regress(match_sim(pos_idx, i, j), X_binary(pos_idx, :));
+                sGND.betas(i, j, 1, s) = b(2);
+                b = regress(match_sim(neu_idx, i, j), X_binary(neu_idx, :));
+                sGND.betas(i, j, 2, s) = b(2);
+                b = regress(match_sim(neg_idx, i, j), X_binary(neg_idx, :));
+                sGND.betas(i, j, 3, s) = b(2);
+                b = regress(match_sim(:, i, j), X_binary);
+                sGND.betas(i, j, 4, s) = b(2);
             end
         end
     

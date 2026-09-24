@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 23 September 2026
+%Version Date: 24 September 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -18,9 +18,9 @@ main_dir = EmoRecap2_main_dir();
 %similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
 similarity_types = {'LD2FI'};
 
-% sub_ids = {'36_EmoRecap2'};
-data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
-sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
+sub_ids = {'37_EmoRecap2'};
+% data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
+% sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
 
 %Parameters
 lp_filt_cutoff = 30;
@@ -28,7 +28,7 @@ sampling_rate = 128;
 chan_idx = 1:30;
 n_chan = length(chan_idx);
 
-save_results = true;
+save_results = false;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -327,45 +327,31 @@ for m = 1:length(similarity_types)
 
         end
 
-        %Run ERS ~ vividness regression at each time pointe combo and save betas
+        %Run ERS ~ vividness regression at each time point combo and save betas
         sGND.beta_bins = {'POS', 'NEU', 'NEG', 'ALL', 'POS_hits', 'NEU_hits', 'NEG_hits', 'ALL_hits', 'POS_binary', 'NEU_binary', 'NEG_binary', 'ALL_binary'};
         vividness_ratings = behav_data{:, 'ret_trials_vividness_rating_response'};
-        X = [ones(length(vividness_ratings), 1) vividness_ratings]; %regression predictor matrix with intercept column
-        X_binary = X; 
-        X_binary(X_binary(:, 2) > 0, 2) = 1; %Change vividness predictor to a binary hit/miss predictor
-        hits_idx = vividness_ratings > 0;
+        oldnew = vividness_ratings > 0;
         pos_idx = strcmp('POS', behav_data{:, 'valence'});
         neu_idx = strcmp('NEU', behav_data{:, 'valence'});
         neg_idx = strcmp('NEG', behav_data{:, 'valence'});
         for i = 1:n_time_pts
             for j = 1:n_time_pts
+                ERS = match_sim(:, i, j);
                 %All trials
-                b = regress(match_sim(pos_idx, i, j), X(pos_idx, :));
-                sGND.betas(i, j, 1, s) = b(2);
-                b = regress(match_sim(neu_idx, i, j), X(neu_idx, :));
-                sGND.betas(i, j, 2, s) = b(2);
-                b = regress(match_sim(neg_idx, i, j), X(neg_idx, :));
-                sGND.betas(i, j, 3, s) = b(2);
-                b = regress(match_sim(:, i, j), X);
-                sGND.betas(i, j, 4, s) = b(2);
+                sGND.betas(i, j, 1, s) = linreg(ERS, vividness_ratings, pos_idx);
+                sGND.betas(i, j, 2, s) = linreg(ERS, vividness_ratings, neu_idx);
+                sGND.betas(i, j, 3, s) = linreg(ERS, vividness_ratings, neg_idx);
+                sGND.betas(i, j, 4, s) = linreg(ERS, vividness_ratings);
                 %Remembered trials
-                b = regress(match_sim(pos_idx & hits_idx, i, j), X(pos_idx & hits_idx, :));
-                sGND.betas(i, j, 5, s) = b(2);
-                b = regress(match_sim(neu_idx & hits_idx, i, j), X(neu_idx & hits_idx, :));
-                sGND.betas(i, j, 6, s) = b(2);          
-                b = regress(match_sim(neg_idx & hits_idx, i, j), X(neg_idx & hits_idx, :));
-                sGND.betas(i, j, 7, s) = b(2);
-                b = regress(match_sim(hits_idx, i, j), X(hits_idx, :));
-                sGND.betas(i, j, 8, s) = b(2);
+                sGND.betas(i, j, 5, s) = linreg(ERS, vividness_ratings, pos_idx & oldnew);
+                sGND.betas(i, j, 6, s) = linreg(ERS, vividness_ratings, neu_idx & oldnew);
+                sGND.betas(i, j, 7, s) = linreg(ERS, vividness_ratings, neg_idx & oldnew);
+                sGND.betas(i, j, 8, s) = linreg(ERS, vividness_ratings, oldnew);
                 %Just hits vs. miss
-                b = regress(match_sim(pos_idx, i, j), X_binary(pos_idx, :));
-                sGND.betas(i, j, 1, s) = b(2);
-                b = regress(match_sim(neu_idx, i, j), X_binary(neu_idx, :));
-                sGND.betas(i, j, 2, s) = b(2);
-                b = regress(match_sim(neg_idx, i, j), X_binary(neg_idx, :));
-                sGND.betas(i, j, 3, s) = b(2);
-                b = regress(match_sim(:, i, j), X_binary);
-                sGND.betas(i, j, 4, s) = b(2);
+                sGND.betas(i, j, 9, s)  = linreg(ERS, oldnew, pos_idx);
+                sGND.betas(i, j, 10, s) = linreg(ERS, oldnew, neu_idx);
+                sGND.betas(i, j, 11, s) = linreg(ERS, oldnew, neg_idx);
+                sGND.betas(i, j, 12, s) = linreg(ERS, oldnew);
             end
         end
     

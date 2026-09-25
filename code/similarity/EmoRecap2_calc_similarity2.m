@@ -18,9 +18,9 @@ main_dir = EmoRecap2_main_dir();
 %similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
 similarity_types = {'LD2FI'};
 
-sub_ids = {'36_EmoRecap2'};
-% data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
-% sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
+% sub_ids = {'36_EmoRecap2'};
+data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
+sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
 
 %Parameters
 lp_filt_cutoff = 30;

@@ -2,14 +2,14 @@
 %relationship for every combination of encoding and retrieval epoch
 %
 %Author: Eric Fields
-%Version Date: 30 December 2025
+%Version Date: 25 September 2026
 
-%Copyright (c) 2025, Eric Fields
+%Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
 %of the 3-clause BSD license:
 %https://opensource.org/licenses/BSD-3-Clause
 
-function [enc_FI_ep, ret_LD_ep, match_ids, unval_match_ids] = EmoRecap2_find_match_ids(EEG, exclude_rej, exclude_forgotten)
+function [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_match_ids(EEG, exclude_rej, exclude_forgotten)
     
     %Set default inputs
     if nargin < 2
@@ -30,8 +30,8 @@ function [enc_FI_ep, ret_LD_ep, match_ids, unval_match_ids] = EmoRecap2_find_mat
             ep_memory(ep) = 1;
         end
     end
-    enc_FI_ep = find(ismember(ep_bins, 4:6));
-    ret_LD_ep = find(ismember(ep_bins, 7:9));
+    enc_FI_eps = find(ismember(ep_bins, 4:6));
+    ret_LD_eps = find(ismember(ep_bins, 7:9));
     
     %Find epochs that were rejected for artifact
     rej_ep = find(EEG.reject.rejmanual);
@@ -41,14 +41,14 @@ function [enc_FI_ep, ret_LD_ep, match_ids, unval_match_ids] = EmoRecap2_find_mat
     
     %% FIND MATCH IDS
     
-    match_ids = NaN(length(enc_FI_ep), length(ret_LD_ep));
+    match_ids = NaN(length(enc_FI_eps), length(ret_LD_eps));
     
-    for i = 1:length(enc_FI_ep)
-            for j = 1:length(ret_LD_ep)
+    for i = 1:length(enc_FI_eps)
+            for j = 1:length(ret_LD_eps)
     
                 %Get epoch numbers for encoding and retrieval trials
-                enc_ep = enc_FI_ep(i);
-                ret_ep = ret_LD_ep(j);
+                enc_ep = enc_FI_eps(i);
+                ret_ep = ret_LD_eps(j);
         
                 %Find these events in the original event list
                 enc_ev = find(enc_ep == all_event_epochs);

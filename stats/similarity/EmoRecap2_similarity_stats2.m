@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 24 September 2026
+%Version Date: 25 September 2026
 
 eeglab;
 
@@ -276,29 +276,38 @@ end
 %Test all trials against zero
 data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
 data(:, :, 2, :) = sGND.betas(:, :, 4, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+assert(~any(isnan(data), 'all'));
 test_results = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test all trials against zero for only hits
 data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
 data(:, :, 2, :) = sGND.betas(:, :, 8, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+assert(~any(isnan(data), 'all'));
 test_results(2) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test hits vs. misses for all trials
-% data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
-% data(:, :, 2, :) = sGND.betas(:, :, 12, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
-% test_results(3) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
+data(:, :, 2, :) = sGND.betas(:, :, 12, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
+assert(~any(isnan(data), 'all'));
+test_results(3) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences
 data = sGND.betas(:, :, 1:3, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+assert(~any(isnan(data), 'all'));
 test_results(4) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences only for hits
 data = sGND.betas(:, :, 5:7, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
+assert(~any(isnan(data), 'all'));
 test_results(5) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences in hits vs. misses
-% data = sGND.betas(:, :, 9:11, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
-% test_results(6) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+data = sGND.betas(:, :, 9:11, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
+assert(~any(isnan(data), 'all'));
+test_results(6) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 if save_output
     save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_Vividness2ERS_%s', similarity_type)), 'test_results');

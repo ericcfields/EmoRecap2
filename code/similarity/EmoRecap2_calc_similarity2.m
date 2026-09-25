@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 24 September 2026
+%Version Date: 25 September 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -18,9 +18,9 @@ main_dir = EmoRecap2_main_dir();
 %similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
 similarity_types = {'LD2FI'};
 
-% sub_ids = {'37_EmoRecap2'};
-data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
-sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
+sub_ids = {'36_EmoRecap2'};
+% data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
+% sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
 
 %Parameters
 lp_filt_cutoff = 30;
@@ -28,7 +28,7 @@ sampling_rate = 128;
 chan_idx = 1:30;
 n_chan = length(chan_idx);
 
-save_results = true;
+save_results = false;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -273,11 +273,6 @@ for m = 1:length(similarity_types)
 
         %%%%% VIVIDNESS ANALYSES %%%%%
 
-        %TO DO: See if we can match-up behavioral-EEG data for 36
-        if strcmp(sub_id, '36_EmoRecap2')
-            continue;
-        end
-
         %Find psychopy file
         behav_file = dir(fullfile(main_dir, 'psychopy'));
         behav_file = {behav_file.name};
@@ -296,6 +291,11 @@ for m = 1:length(similarity_types)
         end
         if strcmp(sub_id, '26_EmoRecap2')
             behav_data = behav_data((end-n_ret_trials+1):end, :);
+        elseif strcmp(sub_id, '36_EmoRecap2')
+            [behav_idx, eeg_idx] = match_psychopytoeeg(behav_data, EEG, ret_LD_eps);
+            behav_data = behav_data(behav_idx, :);
+            match_ids = match_ids(:, eeg_idx);
+            n_ret_trials = length(eeg_idx);
         end
         assert(height(behav_data) == n_ret_trials);
 

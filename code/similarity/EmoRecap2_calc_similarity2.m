@@ -28,7 +28,7 @@ sampling_rate = 128;
 chan_idx = 1:30;
 n_chan = length(chan_idx);
 
-save_results = false;
+save_results = true;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS

@@ -274,37 +274,37 @@ end
 %% VIVIDNESS
 
 %Test all trials against zero
-data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
-data(:, :, 2, :) = sGND.betas(:, :, 4, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
+data(:, :, 2, :) = sGND.betas(:, :, 4, :);
 assert(~any(isnan(data), 'all'));
 test_results = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test all trials against zero for only hits
-data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
-data(:, :, 2, :) = sGND.betas(:, :, 8, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
+data(:, :, 2, :) = sGND.betas(:, :, 8, :);
 assert(~any(isnan(data), 'all'));
 test_results(2) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test hits vs. misses for all trials
-data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4)-1);
-data(:, :, 2, :) = sGND.betas(:, :, 12, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
+data(:, :, 2, :) = sGND.betas(:, :, 12, :);
 data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
 assert(~any(isnan(data), 'all'));
 test_results(3) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences
-data = sGND.betas(:, :, 1:3, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data = sGND.betas(:, :, 1:3, :);
 assert(~any(isnan(data), 'all'));
 test_results(4) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences only for hits
-data = sGND.betas(:, :, 5:7, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data = sGND.betas(:, :, 5:7, :);
 data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
 assert(~any(isnan(data), 'all'));
 test_results(5) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences in hits vs. misses
-data = sGND.betas(:, :, 9:11, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2'));
+data = sGND.betas(:, :, 9:11, :);
 data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
 assert(~any(isnan(data), 'all'));
 test_results(6) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
@@ -315,11 +315,13 @@ end
 
 %%% PLOT %%%
 
-color_limits = [-0.05, 0.05];
+color_limits = [-0.1, 0.1];
 
 %Time points for x- and y-axis
 time_pts = round(sGND.time_pts);
-plot_data = mean(sGND.betas(:, :, 4, ~strcmp(sGND.indiv_subnames, '36_EmoRecap2')), 4);
+plot_data = mean(sGND.betas(:, :, 4, :), 4);
+%plot_data = std(mean(sGND.betas(:, :, 1:3, :), 4), 0, 3);
+
 
 %Plot vividness to ERS betas
 figure;

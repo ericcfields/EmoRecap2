@@ -2,7 +2,7 @@
 %to the PsychoPy data
 %
 %Author: Eric Fields
-%Version Date: 25 September 2026
+%Version Date: 1 October 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -24,7 +24,6 @@ function [behav_idx, eeg_idx] = match_psychopytoeeg(behav_data, EEG, ret_LD_eps)
         ep_ev = find(ep == all_event_epochs);
     
         %Get valence and unique IDs for these trials
-        val = mod(EEG.EVENTLIST.eventinfo(ep_ev).code, 10);
         ep_ec = EEG.EVENTLIST.eventinfo(ep_ev).code;
         ep_unique = EEG.EVENTLIST.eventinfo(ep_ev-1).code;
     

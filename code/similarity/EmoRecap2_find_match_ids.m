@@ -2,7 +2,7 @@
 %relationship for every combination of encoding and retrieval epoch
 %
 %Author: Eric Fields
-%Version Date: 25 September 2026
+%Version Date: 2 October 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -30,6 +30,8 @@ function [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_m
             ep_memory(ep) = 1;
         end
     end
+    assert(~any(isnan(ep_bins)));
+    assert(all(ismember(ep_bins, 1:12)));
     enc_FI_eps = find(ismember(ep_bins, 4:6));
     ret_LD_eps = find(ismember(ep_bins, 7:9));
     
@@ -42,6 +44,7 @@ function [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_m
     %% FIND MATCH IDS
     
     match_ids = NaN(length(enc_FI_eps), length(ret_LD_eps));
+    unval_match_ids = match_ids;
     
     for i = 1:length(enc_FI_eps)
             for j = 1:length(ret_LD_eps)
@@ -59,13 +62,15 @@ function [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_m
                 %Get valence and unique IDs for these trials
                 enc_val = mod(EEG.EVENTLIST.eventinfo(enc_ev).code, 10);
                 enc_unique = EEG.EVENTLIST.eventinfo(enc_ev-2).code;
-                %assert(ismember(enc_val, 1:3)); assert(ismember(enc_unique, 1:96));
                 ret_val = mod(EEG.EVENTLIST.eventinfo(ret_ev).code, 10);
                 ret_unique = EEG.EVENTLIST.eventinfo(ret_ev-1).code;
-                %assert(ismember(ret_val, 1:3)); assert(ismember(ret_unique, 1:96));
+                assert(ismember(enc_val, 1:3));
+                assert(ismember(ret_val, 1:3)); 
         
                 %Figure out matching relationship
-                if enc_val == ret_val
+                if ~ismember(enc_unique, 1:96) || ~ismember(ret_unique, 1:96)
+                    match_ids(i, j) = NaN;
+                elseif enc_val == ret_val
                     if enc_unique == ret_unique
                         match_ids(i, j) = 3 + 10*enc_val;
                     else
@@ -74,26 +79,36 @@ function [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_m
                 else
                     match_ids(i, j) = 1;
                 end
+
+                %Get match id ignoring valence
+                unval_match_ids(i, j) = rem(match_ids(i, j), 10);
+
+                %Mark rejected and forgotten trials
                 if exclude_rej
                     if any(enc_ep == rej_ep | ret_ep == rej_ep)
-                        match_ids(i, j) = match_ids(i, j) * -1;
+                        match_ids(i, j) = abs(match_ids(i, j)) * -1 - 100;
+                        unval_match_ids(i, j) = abs(unval_match_ids(i, j)) * -1 - 100;
                     end
                 end
                 if exclude_forgotten
                     if ~ep_memory(enc_ep) || ~ep_memory(ret_ep)
-                        match_ids(i, j) = match_ids(i, j) * -1;
+                        match_ids(i, j) = abs(match_ids(i, j)) * -1;
+                        unval_match_ids(i, j) = abs(unval_match_ids(i, j)) * -1;
                     end
                 end
     
             end
     end
 
-    %Get match ids ignoring valence
-    unval_match_ids = rem(match_ids, 10);
-
-    miss_match = sum(sum(abs(unval_match_ids)==3) ~= 1);
+    miss_match = sum(sum(abs(unval_match_ids)==3 | abs(unval_match_ids)==103) ~= 1);
     if miss_match
         warning('%d missing matches for %s', miss_match, EEG.subject);
+    end
+    enc_wrong_unique = sum(all(isnan(match_ids), 2));
+    ret_wrong_unique = sum(all(isnan(match_ids)));
+    if any(isnan(match_ids), 'all')
+        warning('%d missing/incorrect encoding unique event codes for %s', enc_wrong_unique, EEG.subject);
+        warning('%d missing/incorrect retrieval unique event codes for %s', ret_wrong_unique, EEG.subject);
     end
 
 end

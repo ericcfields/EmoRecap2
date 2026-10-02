@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 25 September 2026
+%Version Date: 2 October 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -126,7 +126,7 @@ for m = 1:length(similarity_types)
         warning('on');
         [enc_FI_eps, ret_LD_eps, match_ids, unval_match_ids] = EmoRecap2_find_match_ids(EEG, true, true);
         n_match_trials = sum(unval_match_ids==3, 'all');
-        fprintf('%d (%.1f%%) matching trials are usable.\n', n_match_trials , 100*n_match_trials / sum(abs(unval_match_ids)==3, 'all'));
+        fprintf('%d (%.1f%%) matching trials are usable.\n', n_match_trials , 100*n_match_trials / sum(ismember(abs(unval_match_ids), [3, 103]), 'all'));
     
         %Check trial numbers
         n_enc_trials = length(enc_FI_eps);
@@ -162,7 +162,7 @@ for m = 1:length(similarity_types)
                 elseif strcmp(similarity_type, 'LDdiff2FI')
                     enc_data = EEG.data(chan_idx, start_time_idx:end_time_idx, enc_ep);
                     %Find epoch for encoding line drawing matching the current retrieval line drawing
-                    idx = find(abs(unval_match_ids(:, j)) == 3); %Find the encoding trial that matches the current retrieval trial
+                    idx = find(abs(unval_match_ids(:, j)) == 3 | abs(unval_match_ids(:, j)) == 103); %Find the encoding trial that matches the current retrieval trial
                     if isempty(idx)
                         ret_data = NaN(n_chan, n_time_pts, 1);
                     else
@@ -294,8 +294,8 @@ for m = 1:length(similarity_types)
         elseif strcmp(sub_id, '36_EmoRecap2')
             [behav_idx, eeg_idx] = match_psychopytoeeg(behav_data, EEG, ret_LD_eps);
             behav_data = behav_data(behav_idx, :);
-            match_ids = match_ids(:, eeg_idx);
-            n_ret_trials = length(eeg_idx);
+            behav_missing_trial = find(~ismember(1:n_ret_trials, eeg_idx));
+            behav_data = [behav_data(1:(behav_missing_trial-1),:); num2cell(NaN(1, width(behav_data))); behav_data(behav_missing_trial:end,:)];
         end
         assert(height(behav_data) == n_ret_trials);
 
@@ -310,18 +310,26 @@ for m = 1:length(similarity_types)
             %Check that valence from EEG data and psychopy data match
             if ~isempty(enc_t)
                 switch floor(abs(match_ids(enc_t, ret_t))/10)
-                case 1
-                    assert(strcmp(behav_data{ret_t, 'valence'}, 'POS'));
-                case 2
-                    assert(strcmp(behav_data{ret_t, 'valence'}, 'NEU'));
-                case 3
-                    assert(strcmp(behav_data{ret_t, 'valence'}, 'NEG'));
+                    case 1
+                        assert(strcmp(behav_data{ret_t, 'valence'}, 'POS'));
+                    case 11
+                        assert(strcmp(behav_data{ret_t, 'valence'}, 'POS'));
+                    case 2
+                        assert(strcmp(behav_data{ret_t, 'valence'}, 'NEU'));
+                    case 12
+                        assert(strcmp(behav_data{ret_t, 'valence'}, 'NEU'));
+                    case 3
+                        assert(strcmp(behav_data{ret_t, 'valence'}, 'NEG'));
+                    case 13
+                        assert(strcmp(behav_data{ret_t, 'valence'}, 'NEG'));
+                    otherwise
+                        error('Check match ID');
                 end
             end
 
             %Create an array that is just the item match similarity for all
             %usable old retrieval trials
-            if ~isempty(enc_t) && match_ids(enc_t, ret_t) > 0
+            if ~isempty(enc_t) && match_ids(enc_t, ret_t) > -100
                 match_sim(ret_t, :, :) = sim_vals(enc_t, ret_t, :, :);
             end
 
@@ -334,25 +342,32 @@ for m = 1:length(similarity_types)
         pos_idx = strcmp('POS', behav_data{:, 'valence'});
         neu_idx = strcmp('NEU', behav_data{:, 'valence'});
         neg_idx = strcmp('NEG', behav_data{:, 'valence'});
-        for i = 1:n_time_pts
-            for j = 1:n_time_pts
-                ERS = match_sim(:, i, j);
+        for t1 = 1:n_time_pts
+            for t2 = 1:n_time_pts
+                ERS = match_sim(:, t1, t2);
                 %All trials
-                sGND.betas(i, j, 1, s) = linreg(ERS, vividness_ratings, pos_idx);
-                sGND.betas(i, j, 2, s) = linreg(ERS, vividness_ratings, neu_idx);
-                sGND.betas(i, j, 3, s) = linreg(ERS, vividness_ratings, neg_idx);
-                sGND.betas(i, j, 4, s) = linreg(ERS, vividness_ratings);
+                sGND.betas(t1, t2, 1, s) = linreg(ERS, vividness_ratings, pos_idx);
+                sGND.betas(t1, t2, 2, s) = linreg(ERS, vividness_ratings, neu_idx);
+                sGND.betas(t1, t2, 3, s) = linreg(ERS, vividness_ratings, neg_idx);
+                sGND.betas(t1, t2, 4, s) = linreg(ERS, vividness_ratings);
                 %Remembered trials
-                sGND.betas(i, j, 5, s) = linreg(ERS, vividness_ratings, pos_idx & oldnew);
-                sGND.betas(i, j, 6, s) = linreg(ERS, vividness_ratings, neu_idx & oldnew);
-                sGND.betas(i, j, 7, s) = linreg(ERS, vividness_ratings, neg_idx & oldnew);
-                sGND.betas(i, j, 8, s) = linreg(ERS, vividness_ratings, oldnew);
+                sGND.betas(t1, t2, 5, s) = linreg(ERS, vividness_ratings, pos_idx & oldnew);
+                sGND.betas(t1, t2, 6, s) = linreg(ERS, vividness_ratings, neu_idx & oldnew);
+                sGND.betas(t1, t2, 7, s) = linreg(ERS, vividness_ratings, neg_idx & oldnew);
+                sGND.betas(t1, t2, 8, s) = linreg(ERS, vividness_ratings, oldnew);
                 %Just hits vs. miss
-                sGND.betas(i, j, 9, s)  = linreg(ERS, oldnew, pos_idx);
-                sGND.betas(i, j, 10, s) = linreg(ERS, oldnew, neu_idx);
-                sGND.betas(i, j, 11, s) = linreg(ERS, oldnew, neg_idx);
-                sGND.betas(i, j, 12, s) = linreg(ERS, oldnew);
+                sGND.betas(t1, t2, 9, s)  = linreg(ERS, oldnew, pos_idx);
+                sGND.betas(t1, t2, 10, s) = linreg(ERS, oldnew, neu_idx);
+                sGND.betas(t1, t2, 11, s) = linreg(ERS, oldnew, neg_idx);
+                sGND.betas(t1, t2, 12, s) = linreg(ERS, oldnew);
             end
+        end
+
+        %Check that ERS values match previous calculations
+        if ~strcmp(sub_id, '13_EmoRecap2') & ~strcmp(sub_id, '36_EmoRecap2')
+            assert(all(sGND.avg_sim(:, :, 1, s) - squeeze(mean(match_sim(pos_idx & oldnew, :, :), 1, 'omitnan')) < 1e-6, 'all'));
+            assert(all(sGND.avg_sim(:, :, 2, s) - squeeze(mean(match_sim(neu_idx & oldnew, :, :), 1, 'omitnan')) < 1e-6, 'all'));
+            assert(all(sGND.avg_sim(:, :, 3, s) - squeeze(mean(match_sim(neg_idx & oldnew, :, :), 1, 'omitnan')) < 1e-6, 'all'));
         end
     
     end

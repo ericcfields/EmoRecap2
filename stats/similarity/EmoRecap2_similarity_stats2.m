@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 25 September 2026
+%Version Date: 2 October 2026
 
 eeglab;
 
@@ -315,11 +315,16 @@ end
 
 %%% PLOT %%%
 
-color_limits = [-0.1, 0.1];
+close all;
+
+color_limits = [-0.08, 0.08];
+
+test_num = 3;
+beta_bins = 12;
 
 %Time points for x- and y-axis
 time_pts = round(sGND.time_pts);
-plot_data = mean(sGND.betas(:, :, 4, :), 4);
+plot_data = mean(sGND.betas(:, :, beta_bins, :), 4);
 %plot_data = std(mean(sGND.betas(:, :, 1:3, :), 4), 0, 3);
 
 
@@ -335,7 +340,7 @@ h_vivid1.GridVisible = 'off';
 
 %Plot significance masked vividness to ERS betas
 plot_data_sig = plot_data;
-plot_data_sig(~test_results(1).h) = NaN;
+plot_data_sig(~test_results(test_num).h) = NaN;
 figure;
 h_vivid2 = heatmap(time_pts, time_pts, plot_data_sig, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
 h_vivid2.Title = 'Vividness to ERS betas';

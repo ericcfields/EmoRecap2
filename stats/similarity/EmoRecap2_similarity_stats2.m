@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 2 October 2026
+%Version Date: 3 October 2026
 
 eeglab;
 
@@ -19,7 +19,7 @@ save_output = false;
 %% ANALYSIS PARAMETERS
 
 %Cluster test parameters
-n_perm = 1e4;
+n_perm = 1e3;
 alpha = 0.05;
 thresh_p = 0.01;
 
@@ -288,7 +288,6 @@ test_results(2) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 %Test hits vs. misses for all trials
 data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
 data(:, :, 2, :) = sGND.betas(:, :, 12, :);
-data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
 assert(~any(isnan(data), 'all'));
 test_results(3) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
@@ -299,7 +298,7 @@ test_results(4) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences only for hits
 data = sGND.betas(:, :, 5:7, :);
-data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
+data = data(:, :, :, ~any(isnan(data), 1:3));
 assert(~any(isnan(data), 'all'));
 test_results(5) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
@@ -309,24 +308,60 @@ data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
 assert(~any(isnan(data), 'all'));
 test_results(6) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
+%%%%% PAIRWISE %%%%%
+
+%POS vs. NEU (all trials)
+data = sGND.betas(:, :, [1, 2], :);
+assert(~any(isnan(data), 'all'));
+test_results(7) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%NEG vs. NEU (all trials)
+data = sGND.betas(:, :, [3, 2], :);
+assert(~any(isnan(data), 'all'));
+test_results(8) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%NEG vs. POS (all trials)
+data = sGND.betas(:, :, [3, 1], :);
+assert(~any(isnan(data), 'all'));
+test_results(9) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%%%%% CONTROLLING FOR VALENCE %%%%%
+
+%Beta averaged across valence against zero for all trials
+data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
+data(:, :, 2, :) = mean(sGND.betas(:, :, 1:3, :), 3);
+assert(~any(isnan(data), 'all'));
+test_results(10) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
+%Beta averaged across valence against zero for remembered vs. forgotten (binary)
+data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
+data(:, :, 2, :) = mean(sGND.betas(:, :, 9:11, :), 3);
+data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
+assert(~any(isnan(data), 'all'));
+test_results(11) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
+
 if save_output
-    save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_Vividness2ERS_%s', similarity_type)), 'test_results');
+    save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_VividnessERS_%s', similarity_type)), 'test_results');
 end
 
-%%% PLOT %%%
+%%%%% PLOT %%%%%
 
 close all;
 
 color_limits = [-0.08, 0.08];
 
-test_num = 3;
-beta_bins = 12;
+test_num = 11;
+beta_bins = [3 1];
 
 %Time points for x- and y-axis
 time_pts = round(sGND.time_pts);
-plot_data = mean(sGND.betas(:, :, beta_bins, :), 4);
-%plot_data = std(mean(sGND.betas(:, :, 1:3, :), 4), 0, 3);
-
+if length(beta_bins) == 3
+    plot_data = std(mean(sGND.betas(:, :, beta_bins, :), 4), 0, 3);
+elseif length(beta_bins) == 2
+    plot_data = mean(sGND.betas(:, :, beta_bins(1), :), 4) - mean(sGND.betas(:, :, beta_bins(2), :), 4);
+else
+    plot_data = mean(sGND.betas(:, :, beta_bins, :), 4);
+end
 
 %Plot vividness to ERS betas
 figure;

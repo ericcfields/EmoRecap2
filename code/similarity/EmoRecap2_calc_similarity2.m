@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 2 October 2026
+%Version Date: 3 October 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -18,7 +18,7 @@ main_dir = EmoRecap2_main_dir();
 %similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
 similarity_types = {'LD2FI'};
 
-% sub_ids = {'36_EmoRecap2'};
+% sub_ids = {'23_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
 sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
 
@@ -28,7 +28,7 @@ sampling_rate = 128;
 chan_idx = 1:30;
 n_chan = length(chan_idx);
 
-save_results = true;
+save_results = false;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -351,9 +351,9 @@ for m = 1:length(similarity_types)
                 sGND.betas(t1, t2, 3, s) = linreg(ERS, vividness_ratings, neg_idx);
                 sGND.betas(t1, t2, 4, s) = linreg(ERS, vividness_ratings);
                 %Remembered trials
-                sGND.betas(t1, t2, 5, s) = linreg(ERS, vividness_ratings, pos_idx & oldnew);
-                sGND.betas(t1, t2, 6, s) = linreg(ERS, vividness_ratings, neu_idx & oldnew);
-                sGND.betas(t1, t2, 7, s) = linreg(ERS, vividness_ratings, neg_idx & oldnew);
+                sGND.betas(t1, t2, 5, s) = linreg(ERS, vividness_ratings, (pos_idx & oldnew));
+                sGND.betas(t1, t2, 6, s) = linreg(ERS, vividness_ratings, (neu_idx & oldnew));
+                sGND.betas(t1, t2, 7, s) = linreg(ERS, vividness_ratings, (neg_idx & oldnew));
                 sGND.betas(t1, t2, 8, s) = linreg(ERS, vividness_ratings, oldnew);
                 %Just hits vs. miss
                 sGND.betas(t1, t2, 9, s)  = linreg(ERS, oldnew, pos_idx);

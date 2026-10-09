@@ -1,7 +1,7 @@
 %EmoRecap2: Calculate encoding-retrieval similarity
 %
 %Author: Eric Fields
-%Version Date: 3 October 2026
+%Version Date: 9 October 2026
 
 %Copyright (c) 2026, Eric Fields
 %This code is free and open source software made available under the terms 
@@ -15,10 +15,11 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-%similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
-similarity_types = {'LD2FI'};
+% similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
+similarity_types = {'LD2FI_alpha', 'LD2FI_spec', 'LDdiff2FI', 'LD2FI_freq'};
+% similarity_types = {'LD2FI'};
 
-% sub_ids = {'23_EmoRecap2'};
+% sub_ids = {'01_EmoRecap2'};
 data_log = readtable(fullfile(main_dir, 'EmoRecap2_EEG_DataLog.xlsx'));
 sub_ids = data_log{ismember(data_log.Usable, {'YES', 'PROBABLY', 'MAYBE'}), 'Sub_ID'};
 
@@ -28,7 +29,7 @@ sampling_rate = 128;
 chan_idx = 1:30;
 n_chan = length(chan_idx);
 
-save_results = false;
+save_results = true;
 
 
 %% CALCULATE SIMIALRITY FOR ALL SUBJECTS
@@ -59,7 +60,8 @@ for m = 1:length(similarity_types)
         sGND.avg_sim = NaN(n_time_pts, n_time_pts, 7, length(sub_ids));
     end
     sGND.bin_counts = NaN(length(sub_ids), 7);
-    sGND.betas = NaN(n_time_pts, n_time_pts, 4, length(sub_ids));
+    sGND.intercepts = NaN(n_time_pts, n_time_pts, 12, length(sub_ids));
+    sGND.slopes = NaN(n_time_pts, n_time_pts, 12, length(sub_ids));
     
     tic;
     for s = 1:length(sub_ids)
@@ -273,6 +275,10 @@ for m = 1:length(similarity_types)
 
         %%%%% VIVIDNESS ANALYSES %%%%%
 
+        if strcmp(similarity_type, 'LD2FI_freq')
+            continue
+        end
+
         %Find psychopy file
         behav_file = dir(fullfile(main_dir, 'psychopy'));
         behav_file = {behav_file.name};
@@ -346,20 +352,44 @@ for m = 1:length(similarity_types)
             for t2 = 1:n_time_pts
                 ERS = match_sim(:, t1, t2);
                 %All trials
-                sGND.betas(t1, t2, 1, s) = linreg(ERS, vividness_ratings, pos_idx);
-                sGND.betas(t1, t2, 2, s) = linreg(ERS, vividness_ratings, neu_idx);
-                sGND.betas(t1, t2, 3, s) = linreg(ERS, vividness_ratings, neg_idx);
-                sGND.betas(t1, t2, 4, s) = linreg(ERS, vividness_ratings);
+                b = linreg(ERS, vividness_ratings, pos_idx);
+                sGND.intercepts(t1, t2, 1, s) = b(1);
+                sGND.slopes(t1, t2, 1, s) = b(2);
+                b = linreg(ERS, vividness_ratings, neu_idx);
+                sGND.intercepts(t1, t2, 2, s) = b(1);
+                sGND.slopes(t1, t2, 2, s) = b(2);
+                b = linreg(ERS, vividness_ratings, neg_idx);
+                sGND.intercepts(t1, t2, 3, s) = b(1);
+                sGND.slopes(t1, t2, 3, s) = b(2);
+                b = linreg(ERS, vividness_ratings);
+                sGND.intercepts(t1, t2, 4, s) = b(1);
+                sGND.slopes(t1, t2, 4, s) = b(2);
                 %Remembered trials
-                sGND.betas(t1, t2, 5, s) = linreg(ERS, vividness_ratings, (pos_idx & oldnew));
-                sGND.betas(t1, t2, 6, s) = linreg(ERS, vividness_ratings, (neu_idx & oldnew));
-                sGND.betas(t1, t2, 7, s) = linreg(ERS, vividness_ratings, (neg_idx & oldnew));
-                sGND.betas(t1, t2, 8, s) = linreg(ERS, vividness_ratings, oldnew);
+                b = linreg(ERS, vividness_ratings, (pos_idx & oldnew));
+                sGND.intercepts(t1, t2, 5, s) = b(1);
+                sGND.slopes(t1, t2, 5, s) = b(2);
+                b = linreg(ERS, vividness_ratings, (neu_idx & oldnew));
+                sGND.intercepts(t1, t2, 6, s) = b(1);
+                sGND.slopes(t1, t2, 6, s) = b(2);
+                b = linreg(ERS, vividness_ratings, (neg_idx & oldnew));
+                sGND.intercepts(t1, t2, 7, s) = b(1);
+                sGND.slopes(t1, t2, 7, s) = b(2);
+                b = linreg(ERS, vividness_ratings, oldnew);
+                sGND.intercepts(t1, t2, 8, s) = b(1);
+                sGND.slopes(t1, t2, 8, s) = b(2);
                 %Just hits vs. miss
-                sGND.betas(t1, t2, 9, s)  = linreg(ERS, oldnew, pos_idx);
-                sGND.betas(t1, t2, 10, s) = linreg(ERS, oldnew, neu_idx);
-                sGND.betas(t1, t2, 11, s) = linreg(ERS, oldnew, neg_idx);
-                sGND.betas(t1, t2, 12, s) = linreg(ERS, oldnew);
+                b = linreg(ERS, oldnew, pos_idx);
+                sGND.intercepts(t1, t2, 9, s) = b(1);
+                sGND.slopes(t1, t2, 9, s) = b(2);
+                b = linreg(ERS, oldnew, neu_idx);
+                sGND.intercepts(t1, t2, 10, s) = b(1);
+                sGND.slopes(t1, t2, 10, s) = b(2);
+                b = linreg(ERS, oldnew, neg_idx);
+                sGND.intercepts(t1, t2, 11, s) = b(1);
+                sGND.slopes(t1, t2, 11, s) = b(2);
+                b = linreg(ERS, oldnew);
+                sGND.intercepts(t1, t2, 12, s) = b(1);
+                sGND.slopes(t1, t2, 12, s) = b(2);
             end
         end
 

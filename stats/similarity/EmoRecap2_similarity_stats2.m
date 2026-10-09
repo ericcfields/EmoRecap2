@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 3 October 2026
+%Version Date: 9 October 2026
 
 eeglab;
 
@@ -274,36 +274,36 @@ end
 %% VIVIDNESS
 
 %Test all trials against zero
-data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
-data(:, :, 2, :) = sGND.betas(:, :, 4, :);
+data = zeros(size(sGND.slopes, 1), size(sGND.slopes, 2), 2, size(sGND.slopes, 4));
+data(:, :, 2, :) = sGND.slopes(:, :, 4, :);
 assert(~any(isnan(data), 'all'));
 test_results = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test all trials against zero for only hits
-data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
-data(:, :, 2, :) = sGND.betas(:, :, 8, :);
+data = zeros(size(sGND.slopes, 1), size(sGND.slopes, 2), 2, size(sGND.slopes, 4));
+data(:, :, 2, :) = sGND.slopes(:, :, 8, :);
 assert(~any(isnan(data), 'all'));
 test_results(2) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test hits vs. misses for all trials
-data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
-data(:, :, 2, :) = sGND.betas(:, :, 12, :);
+data = zeros(size(sGND.slopes, 1), size(sGND.slopes, 2), 2, size(sGND.slopes, 4));
+data(:, :, 2, :) = sGND.slopes(:, :, 12, :);
 assert(~any(isnan(data), 'all'));
 test_results(3) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences
-data = sGND.betas(:, :, 1:3, :);
+data = sGND.slopes(:, :, 1:3, :);
 assert(~any(isnan(data), 'all'));
 test_results(4) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences only for hits
-data = sGND.betas(:, :, 5:7, :);
+data = sGND.slopes(:, :, 5:7, :);
 data = data(:, :, :, ~any(isnan(data), 1:3));
 assert(~any(isnan(data), 'all'));
 test_results(5) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Test for valence differences in hits vs. misses
-data = sGND.betas(:, :, 9:11, :);
+data = sGND.slopes(:, :, 9:11, :);
 data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
 assert(~any(isnan(data), 'all'));
 test_results(6) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
@@ -311,31 +311,31 @@ test_results(6) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 %%%%% PAIRWISE %%%%%
 
 %POS vs. NEU (all trials)
-data = sGND.betas(:, :, [1, 2], :);
+data = sGND.slopes(:, :, [1, 2], :);
 assert(~any(isnan(data), 'all'));
 test_results(7) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %NEG vs. NEU (all trials)
-data = sGND.betas(:, :, [3, 2], :);
+data = sGND.slopes(:, :, [3, 2], :);
 assert(~any(isnan(data), 'all'));
 test_results(8) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %NEG vs. POS (all trials)
-data = sGND.betas(:, :, [3, 1], :);
+data = sGND.slopes(:, :, [3, 1], :);
 assert(~any(isnan(data), 'all'));
 test_results(9) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %%%%% CONTROLLING FOR VALENCE %%%%%
 
 %Beta averaged across valence against zero for all trials
-data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
-data(:, :, 2, :) = mean(sGND.betas(:, :, 1:3, :), 3);
+data = zeros(size(sGND.slopes, 1), size(sGND.slopes, 2), 2, size(sGND.slopes, 4));
+data(:, :, 2, :) = mean(sGND.slopes(:, :, 1:3, :), 3);
 assert(~any(isnan(data), 'all'));
 test_results(10) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 
 %Beta averaged across valence against zero for remembered vs. forgotten (binary)
-data = zeros(size(sGND.betas, 1), size(sGND.betas, 2), 2, size(sGND.betas, 4));
-data(:, :, 2, :) = mean(sGND.betas(:, :, 9:11, :), 3);
+data = zeros(size(sGND.slopes, 1), size(sGND.slopes, 2), 2, size(sGND.slopes, 4));
+data(:, :, 2, :) = mean(sGND.slopes(:, :, 9:11, :), 3);
 data = data(:, :, :, ~squeeze(any(isnan(data), 1:3)));
 assert(~any(isnan(data), 'all'));
 test_results(11) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
@@ -343,30 +343,28 @@ test_results(11) = calc_Fclust(data, [], 3, n_perm, alpha, chan_hood, thresh_p);
 if save_output
     save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_VividnessERS_%s', similarity_type)), 'test_results');
 end
+%load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_VividnessERS_%s', similarity_type)), 'test_results');
 
-%%%%% PLOT %%%%%
+%% %%% PLOT %%%%%
 
 close all;
 
-color_limits = [-0.08, 0.08];
+color_limits = [-0.2, 0.2];
 
-test_num = 11;
-beta_bins = [3 1];
+bin = 12;
+test_num = 3;
 
-%Time points for x- and y-axis
-time_pts = round(sGND.time_pts);
-if length(beta_bins) == 3
-    plot_data = std(mean(sGND.betas(:, :, beta_bins, :), 4), 0, 3);
-elseif length(beta_bins) == 2
-    plot_data = mean(sGND.betas(:, :, beta_bins(1), :), 4) - mean(sGND.betas(:, :, beta_bins(2), :), 4);
-else
-    plot_data = mean(sGND.betas(:, :, beta_bins, :), 4);
-end
+intercept = 1;
+vividness = 0;
+
+
+plot_data = mean(sGND.intercepts(:, :, bin, :), 4)*intercept + mean(sGND.slopes(:, :, bin, :), 4)*vividness;
+mask = test_results(test_num).p > .05;
+
 
 %Plot vividness to ERS betas
 figure;
-h_vivid1 = heatmap(time_pts, time_pts, plot_data, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
-h_vivid1.Title = 'Vividness to ERS betas';
+h_vivid1 = heatmap(sGND.time_pts, sGND.time_pts, plot_data, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
 h_vivid1.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
 h_vivid1.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
 h_vivid1.XLabel = 'Retrieval';
@@ -375,12 +373,49 @@ h_vivid1.GridVisible = 'off';
 
 %Plot significance masked vividness to ERS betas
 plot_data_sig = plot_data;
-plot_data_sig(~test_results(test_num).h) = NaN;
+plot_data_sig(mask) = NaN;
 figure;
-h_vivid2 = heatmap(time_pts, time_pts, plot_data_sig, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
-h_vivid2.Title = 'Vividness to ERS betas';
+h_vivid2 = heatmap(sGND.time_pts, sGND.time_pts, plot_data_sig, 'ColorMap', turbo, 'ColorLimits', color_limits, 'MissingDataColor', [0.9, 0.9, 0.9]);
 h_vivid2.XDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
 h_vivid2.YDisplayLabels(~mod(sGND.time_pts, 10) == 0) = {''};
 h_vivid2.XLabel = 'Retrieval';
 h_vivid2.YLabel = 'Encoding';
 h_vivid2.GridVisible = 'off';
+
+
+%% EXPLORE OVERLAP IN VARIOUS RESULTS
+
+tr_match = load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_MatchTest_%s', similarity_type)), 'test_results');
+tr_match = tr_match.test_results;
+
+tr_valence = load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_ValenceTest_%s', similarity_type)), 'test_results');
+tr_valence = tr_valence.test_results;
+
+tr_vivid = load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_VividnessERS_%s', similarity_type)), 'test_results');
+tr_vivid = tr_vivid.test_results;
+
+fprintf('Overlap between NEG-NEU ERS effect and vividness effect = %.f%%\n', (sum(tr_valence(2).h & tr_vivid(3).h, 'all') / sum(tr_valence(2).h, 'all'))*100);
+fprintf('Overlap between NEG-POS ERS effect and vividness effect = %.f%%\n', (sum(tr_valence(3).h & tr_vivid(3).h, 'all') / sum(tr_valence(3).h, 'all'))*100);
+fprintf('Overlap between Item vs. Valence match ERS effect and vividness effect = %.f%%\n', (sum(tr_match(2).h & tr_vivid(3).h, 'all') / sum(tr_match(2).h, 'all'))*100);
+
+%Find encoding time points that show NEG-NEU valence effect
+n_retrieval_points = sum(tr_valence(2).F_obs, 2); 
+figure; 
+plot(sGND.time_pts, n_retrieval_points);
+
+%Find encoding time points that show NEG-POS valence effect
+n_retrieval_points = sum(tr_valence(3).F_obs, 2); 
+figure; 
+plot(sGND.time_pts, n_retrieval_points);
+
+%Find encoding time points that show match effect
+n_retrieval_points = sum(tr_match(2).F_obs, 2); 
+figure; 
+plot(sGND.time_pts, n_retrieval_points);
+
+%Find encoding time points that show vividness effect
+n_retrieval_points = sum(tr_vivid(3).F_obs, 2); 
+figure; 
+plot(sGND.time_pts, n_retrieval_points);
+
+

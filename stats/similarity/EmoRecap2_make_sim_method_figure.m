@@ -2,7 +2,7 @@
 %EmoRecap2
 %
 %Author: Eric Fields
-%Version Date: 4 May 2026
+%Version Date: 12 December 2026
 
 clearvars; close all;
 
@@ -60,6 +60,7 @@ sim_vals = corr(enc_data, ret_data);
 
 figure;
 hm = heatmap(time_pts, time_pts, sim_vals, 'Colormap', turbo, 'ColorLimits', [-0.71, 0.71], 'MissingDataColor',[0.9, 0.9, 0.9]);
+hm.FontSize = 14;
 hm.XDisplayLabels(~mod(time_pts, 10) == 0) = {''};
 hm.YDisplayLabels(~mod(time_pts, 10) == 0) = {''};
 hm.XLabel = 'Retrieval';

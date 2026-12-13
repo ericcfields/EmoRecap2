@@ -15,8 +15,7 @@ clearvars; close all;
 
 main_dir = EmoRecap2_main_dir();
 
-% similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
-similarity_types = {'LD2FI_alpha', 'LD2FI_spec', 'LDdiff2FI', 'LD2FI_freq'};
+similarity_types = {'LD2FI', 'LDdiff2FI', 'LD2FI_alpha', 'LD2FI_spec', 'LD2FI_freq'};
 % similarity_types = {'LD2FI'};
 
 % sub_ids = {'01_EmoRecap2'};
@@ -101,7 +100,7 @@ for m = 1:length(similarity_types)
         EEG  = pop_basicfilter(EEG, 1:32, 'Cutoff', lp_filt_cutoff, 'Design', 'butter', 'Filter', 'lowpass', 'Order',  2, 'RemoveDC', 'off');
         EEG.setname = [EEG.setname '_LPfilt'];
         [ALLEEG, EEG, CURRENTSET] = eeg_store(ALLEEG, EEG, CURRENTSET);
-        
+        return;
         %Downsample EEG
         EEG = pop_resample(EEG, sampling_rate);
         EEG.setname = strrep(EEG.setname, ' resampled', '_dsmpl');
@@ -121,7 +120,7 @@ for m = 1:length(similarity_types)
         [~, end_time_idx]   = min(abs(EEG.times - similarity_time_window(2)));
         assert(n_time_pts == end_time_idx - start_time_idx + 1);
 
-    
+
         %%%%% CALCULATE SIMILARITIES %%%%%
     
         %Find encoding and retrieval epochs and matching relationships

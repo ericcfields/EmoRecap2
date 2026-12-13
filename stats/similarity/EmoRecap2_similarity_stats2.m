@@ -2,7 +2,7 @@
 %Statistical analysis of similarity data
 %
 %Author: Eric Fields
-%Version Date: 9 October 2026
+%Version Date: 13 December 2026
 
 eeglab;
 
@@ -13,13 +13,13 @@ main_dir = EmoRecap2_main_dir();
 similarity_type = 'LD2FI';
 load(fullfile(main_dir, 'stats', 'similarity', 'data', sprintf('similarity_results_%s_wBetas.mat', similarity_type)));
 
-save_output = false;
+save_output = true;
 
 
 %% ANALYSIS PARAMETERS
 
 %Cluster test parameters
-n_perm = 1e3;
+n_perm = 1e4;
 alpha = 0.05;
 thresh_p = 0.01;
 
@@ -266,6 +266,33 @@ int_data = reshape(sGND.avg_sim(:, :, 1:6, :), [n_time_pts, n_time_pts, [3, 2], 
 %Test valence x match type interaction
 test_results = calc_Fclust(int_data, [], [3, 4], n_perm, alpha, chan_hood, thresh_p);
 
+color_limits = [-0.08, 0.08];
+
+%POS
+figure;
+h8a = EmoRecap2_plot_heatmap(sGND, {1, 4}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for item vs. category matched POS');
+if any(test_results.h, 'all')
+    figure;
+    h8b = EmoRecap2_plot_heatmap(sGND, {1, 4}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for item vs. category matched POS', test_results.h);
+end
+
+%NEU
+figure;
+h9a = EmoRecap2_plot_heatmap(sGND, {2, 5}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for item vs. category matched NEU');
+if any(test_results.h, 'all')
+    figure;
+    h9b = EmoRecap2_plot_heatmap(sGND, {2, 5}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for item vs. category matched NEU', test_results.h);
+end
+
+%NEU
+figure;
+h10a = EmoRecap2_plot_heatmap(sGND, {3, 6}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for item vs. category matched NEG');
+if any(test_results.h, 'all')
+    figure;
+    h10b = EmoRecap2_plot_heatmap(sGND, {3, 6}, color_limits, 1:length(sGND.indiv_subnames), 'Pearson r similarity for item vs. category matched NEG', test_results.h);
+end
+
+
 if save_output
     save(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_ValenceXMatch_%s', similarity_type)), 'test_results');
 end
@@ -345,21 +372,37 @@ if save_output
 end
 %load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_VividnessERS_%s', similarity_type)), 'test_results');
 
+
+%%%%%%%%%% SUMMARIZE CLUSTERS %%%%%%%%%%
+
+test_id = 7;
+for c_id = find(test_results(test_id).clust_info.null_test)
+    fprintf('\nCluster %d\n', c_id);
+    fprintf('p = %.3f\n', test_results(test_id).clust_info.pval(c_id));
+    fprintf('Encoding start = %.1f\n', sGND.time_pts(min(find(sum(test_results(test_id).clust_info.clust_ids == c_id, 2)))));
+    fprintf('Encoding end = %.1f\n', sGND.time_pts(max(find(sum(test_results(test_id).clust_info.clust_ids == c_id, 2)))));
+    fprintf('Retrieval start = %.1f\n', sGND.time_pts(min(find(sum(test_results(test_id).clust_info.clust_ids == c_id, 1)))));
+    fprintf('Retrieval end = %.1f\n', sGND.time_pts(max(find(sum(test_results(test_id).clust_info.clust_ids == c_id, 1)))));
+end
+
+
 %% %%% PLOT %%%%%
 
 close all;
 
-color_limits = [-0.2, 0.2];
+color_limits = [-0.10, 0.10];
 
-bin = 12;
-test_num = 3;
+bin = 4;
+test_num = 1;
 
-intercept = 1;
-vividness = 0;
+intercept = 0;
+vividness = 1;
 
 
 plot_data = mean(sGND.intercepts(:, :, bin, :), 4)*intercept + mean(sGND.slopes(:, :, bin, :), 4)*vividness;
+%plot_data = mean(sGND.slopes(:, :, 3, :), 4) - mean(sGND.slopes(:, :, 2, :), 4);
 mask = test_results(test_num).p > .05;
+%mask = test_results(test_num).F_obs < finv(.95, 1, 33);
 
 
 %Plot vividness to ERS betas
@@ -385,18 +428,21 @@ h_vivid2.GridVisible = 'off';
 
 %% EXPLORE OVERLAP IN VARIOUS RESULTS
 
+%Load relevant results
 tr_match = load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_MatchTest_%s', similarity_type)), 'test_results');
 tr_match = tr_match.test_results;
-
 tr_valence = load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_ValenceTest_%s', similarity_type)), 'test_results');
 tr_valence = tr_valence.test_results;
-
 tr_vivid = load(fullfile(main_dir, 'stats', 'similarity', 'results', sprintf('EmoRecap2_MassUniResults_VividnessERS_%s', similarity_type)), 'test_results');
 tr_vivid = tr_vivid.test_results;
 
-fprintf('Overlap between NEG-NEU ERS effect and vividness effect = %.f%%\n', (sum(tr_valence(2).h & tr_vivid(3).h, 'all') / sum(tr_valence(2).h, 'all'))*100);
-fprintf('Overlap between NEG-POS ERS effect and vividness effect = %.f%%\n', (sum(tr_valence(3).h & tr_vivid(3).h, 'all') / sum(tr_valence(3).h, 'all'))*100);
-fprintf('Overlap between Item vs. Valence match ERS effect and vividness effect = %.f%%\n', (sum(tr_match(2).h & tr_vivid(3).h, 'all') / sum(tr_match(2).h, 'all'))*100);
+%Examine overlap between the vividness effect and other key effects
+fprintf('Pct NEG-NEU ERS effect in vividness effect = %.f%%\n', (sum(tr_valence(2).h & tr_vivid(3).h, 'all') / sum(tr_valence(2).h, 'all'))*100);
+fprintf('Pct vividness effect in NEG-NEU ERS effect = %.f%%\n', (sum(tr_valence(2).h & tr_vivid(3).h, 'all') / sum(tr_vivid(3).h, 'all'))*100);
+fprintf('Pct NEG-POS ERS effect in vividness effect = %.f%%\n', (sum(tr_valence(3).h & tr_vivid(3).h, 'all') / sum(tr_valence(3).h, 'all'))*100);
+fprintf('Pct vividness effect in NEG-POS ERS effect = %.f%%\n', (sum(tr_valence(3).h & tr_vivid(3).h, 'all') / sum(tr_vivid(3).h, 'all'))*100);
+fprintf('Pct Item vs. Valence match ERS effect in vividness effect = %.f%%\n', (sum(tr_match(2).h & tr_vivid(3).h, 'all') / sum(tr_match(2).h, 'all'))*100);
+fprintf('Pct vividness effect in Item vs. Valence match ERS effect = %.f%%\n', (sum(tr_match(2).h & tr_vivid(3).h, 'all') / sum(tr_vivid(3).h, 'all'))*100);
 
 %Find encoding time points that show NEG-NEU valence effect
 n_retrieval_points = sum(tr_valence(2).F_obs, 2); 
@@ -417,5 +463,3 @@ plot(sGND.time_pts, n_retrieval_points);
 n_retrieval_points = sum(tr_vivid(3).F_obs, 2); 
 figure; 
 plot(sGND.time_pts, n_retrieval_points);
-
-
